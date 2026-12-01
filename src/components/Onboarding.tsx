@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { WalletType } from '@/lib/db';
-import { finishOnboarding, PRESETS, type PresetId } from '@/lib/actions';
+import { finishOnboarding, importBackup, PRESETS, type PresetId } from '@/lib/actions';
 import { fmt, parseAmount } from '@/lib/money';
 import { Button, Icon, inputCls } from './ui';
 
@@ -17,6 +17,8 @@ export function Onboarding() {
   const [preset, setPreset] = useState<PresetId>('thirds');
   const [splitOpening, setSplitOpening] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [restoreErr, setRestoreErr] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
   const total = wallets.reduce((s, w) => s + parseAmount(w.opening), 0);
   const validWallets = wallets.filter((w) => w.name.trim());
 
@@ -50,6 +52,14 @@ export function Onboarding() {
               ))}
             </ul>
             <Button variant="primary" onClick={() => setStep(1)}>يلا نبدأ</Button>
+            <Button onClick={() => fileRef.current?.click()}><Icon name="upload" size={18} />عندي نسخة احتياطية</Button>
+            <input ref={fileRef} type="file" hidden aria-label="اختار ملف النسخة الاحتياطية" onChange={async (e) => {
+              const f = e.target.files?.[0]; e.target.value = '';
+              if (!f) return;
+              setRestoreErr('');
+              try { await importBackup(await f.text()); } catch (err) { setRestoreErr((err as Error).message || 'الملف ده مش نسخة احتياطية من ميزان'); }
+            }} />
+            {restoreErr && <p role="alert" className="text-sm text-danger text-center">{restoreErr}</p>}
           </div>
         )}
 

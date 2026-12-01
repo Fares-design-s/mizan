@@ -246,7 +246,7 @@ function BackupCard({ data }: { data: Data }) {
           await setSetting('lastBackup', todayISO()); toast('اتحفظت النسخة');
         }}><Icon name="download" size={18} />نزّل نسخة</Button>
         <Button onClick={() => fileRef.current?.click()}><Icon name="upload" size={18} />استرجع من نسخة</Button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => {
+        <input ref={fileRef} type="file" hidden aria-label="اختار ملف النسخة الاحتياطية" onChange={async (e) => {
           const f = e.target.files?.[0]; if (!f) return;
           if (!(await ask('الاسترجاع هيمسح البيانات الحالية ويحط مكانها اللي في النسخة. نكمل؟', 'استرجع'))) { e.target.value = ''; return; }
           try { await importBackup(await f.text()); toast('اترجعت البيانات'); } catch (err) { toast((err as Error).message || 'الملف مش سليم'); }

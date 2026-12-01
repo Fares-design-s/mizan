@@ -166,7 +166,8 @@ export async function exportBackup() {
 }
 
 export async function importBackup(json: string) {
-  const parsed = JSON.parse(json);
+  let parsed;
+  try { parsed = JSON.parse(json); } catch { throw new Error('الملف ده مش نسخة احتياطية من ميزان'); }
   if (parsed?.app !== 'mizan' || !parsed.data) throw new Error('الملف ده مش نسخة احتياطية من ميزان');
   await db.transaction('rw', db.tables, async () => {
     for (const t of TABLES) {
