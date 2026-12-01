@@ -60,11 +60,14 @@ export function Onboarding() {
               <p className="text-mute mt-2 text-sm">اكتب الرصيد اللي في كل محفظة دلوقتي. تقدر تسيبه فاضي وتعدّله بعدين.</p>
             </div>
             <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_8rem_2.75rem] gap-2 text-sm text-mute px-1">
+                <span>اسم المحفظة</span><span>الرصيد (ج.م)</span><span />
+              </div>
               {wallets.map((w, i) => (
-                <div key={i} className="flex gap-2 items-center">
-                  <input aria-label="اسم المحفظة" value={w.name} onChange={(e) => setWallets(wallets.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className={inputCls + ' flex-1'} />
-                  <input aria-label={`رصيد ${w.name}`} inputMode="decimal" placeholder="0" value={w.opening} onChange={(e) => setWallets(wallets.map((x, j) => (j === i ? { ...x, opening: e.target.value } : x)))} className={inputCls + ' num text-right w-32'} />
-                  <button type="button" aria-label={`حذف ${w.name}`} onClick={() => setWallets(wallets.filter((_, j) => j !== i))} className="size-11 shrink-0 rounded-xl text-mute hover:text-danger hover:bg-raise flex items-center justify-center cursor-pointer"><Icon name="x" size={18} /></button>
+                <div key={i} className="grid grid-cols-[minmax(0,1fr)_8rem_2.75rem] gap-2 items-center">
+                  <input aria-label="اسم المحفظة" placeholder="مثلًا: إنستاباي" value={w.name} onChange={(e) => setWallets(wallets.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className={inputCls} />
+                  <input aria-label={`رصيد ${w.name || 'المحفظة'}`} inputMode="decimal" placeholder="0" value={w.opening} onChange={(e) => setWallets(wallets.map((x, j) => (j === i ? { ...x, opening: e.target.value } : x)))} className={inputCls + ' num text-right'} />
+                  <button type="button" aria-label={`حذف ${w.name || 'المحفظة'}`} onClick={() => setWallets(wallets.filter((_, j) => j !== i))} className="size-11 rounded-xl text-mute hover:text-danger hover:bg-raise flex items-center justify-center cursor-pointer"><Icon name="x" size={18} /></button>
                 </div>
               ))}
               <Button variant="soft" onClick={() => setWallets([...wallets, { name: '', type: 'other', opening: '' }])}><Icon name="plus" size={18} />محفظة تانية</Button>

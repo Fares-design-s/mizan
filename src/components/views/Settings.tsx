@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Data } from '@/lib/useData';
 import type { Category, Priority, Wallet, WalletType } from '@/lib/db';
-import { exportBackup, hashPin, importBackup, PRESETS, resetAll, saveCategory, saveWallet, setSetting, updateSplit, type PresetId } from '@/lib/actions';
+import { correctWalletBalance, exportBackup, hashPin, importBackup, PRESETS, resetAll, saveCategory, saveWallet, setSetting, updateSplit, type PresetId } from '@/lib/actions';
 import { fmt, parseAmount, PRIORITIES, todayISO } from '@/lib/money';
 import { Button, Card, Chips, Dot, Field, Icon, inputCls, Sheet } from '../ui';
 import { toast } from '../Toast';
@@ -110,31 +110,66 @@ function WalletsCard({ data }: { data: Data }) {
           <span className="num font-semibold">{fmt(data.walletBalance(w))}</span>
         </button>
       ))}
-      <WalletSheet wallet={edit} onClose={() => setEdit(null)} />
+      <WalletSheet data={data} wallet={edit} onClose={() => setEdit(null)} />
     </Card>
   );
 }
 
-function WalletSheet({ wallet, onClose }: { wallet: Wallet | null; onClose: () => void }) {
+function WalletSheet({ data, wallet, onClose }: { data: Data; wallet: Wallet | null; onClose: () => void }) {
   const [w, setW] = useState<Wallet | null>(wallet);
-  const [opening, setOpening] = useState('');
-  useEffect(() => { setW(wallet); setOpening(wallet?.opening ? String(wallet.opening / 100) : ''); }, [wallet]);
+  const [amount, setAmount] = useState('');
+  const current = wallet?.id ? data.walletBalance(wallet) : 0;
+  useEffect(() => {
+    setW(wallet);
+    setAmount(wallet?.id ? String(data.walletBalance(wallet) / 100) : '');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wallet]);
   if (!w) return null;
+  const isNew = !w.id;
+  const typed = amount.trim() === '' ? null : parseBalance(amount);
+  const save = async () => {
+    if (isNew) {
+      await saveWallet({ ...w, name: w.name.trim(), opening: typed ?? 0 });
+    } else {
+      await saveWallet({ ...w, name: w.name.trim() });
+      if (typed !== null && typed !== current) await correctWalletBalance(w.id!, typed, current);
+    }
+    toast('اتحفظت المحفظة');
+    onClose();
+  };
   return (
-    <Sheet open={!!wallet} onClose={onClose} title={w.id ? 'تعديل المحفظة' : 'محفظة جديدة'}>
+    <Sheet open={!!wallet} onClose={onClose} title={isNew ? 'محفظة جديدة' : 'تعديل المحفظة'}>
       <div className="flex flex-col gap-4">
         <Field label="الاسم"><input value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} placeholder="مثلًا: إنستاباي" className={inputCls} /></Field>
         <Field label="النوع" group><Chips label="النوع" value={w.type} onChange={(type) => setW({ ...w, type })} options={WTYPES} /></Field>
-        <Field label="الرصيد الافتتاحي" hint="الفلوس اللي كانت فيها قبل ما تبدأ تستخدم ميزان (مش بتتقسم على الجرار)">
-          <input inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" className={inputCls + ' num text-right'} />
-        </Field>
+        {isNew ? (
+          <Field label="الرصيد اللي فيها دلوقتي" hint="الفلوس اللي فيها قبل ما تبدأ تسجلها في ميزان (مش بتتقسم على الجرار)">
+            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className={inputCls + ' num text-right'} />
+          </Field>
+        ) : (
+          <Field label="الرصيد اللي فيها فعلًا دلوقتي" hint={<>ميزان شايف فيها <span className="num">{fmt(current)}</span> ج.م. لو الرقم غلط اكتب الصح، والفرق هيتصلّح في رصيد البداية.</>}>
+            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls + ' num text-right text-lg'} />
+          </Field>
+        )}
+        {!isNew && typed !== null && typed !== current && (
+          <div className="rounded-2xl bg-panel2 border border-line p-3.5 text-sm">
+            رصيد البداية هيتعدل بـ <b className={`num ${typed > current ? 'text-accent' : 'text-danger'}`}>{fmt(typed - current, { sign: true })}</b> ج.م{data.incomes.some((i) => i.walletId === w.id && i.kind === 'opening') && '، والجرار هتتعدل معاه بنفس النسب'}.
+          </div>
+        )}
         <div className="flex gap-2">
-          <Button variant="primary" className="flex-1" disabled={!w.name.trim()} onClick={async () => { await saveWallet({ ...w, name: w.name.trim(), opening: opening ? parseAmount(opening) : 0 }); toast('اتحفظت المحفظة'); onClose(); }}>احفظ</Button>
+          <Button variant="primary" className="flex-1" disabled={!w.name.trim()} onClick={save}>احفظ</Button>
           {w.id && <Button onClick={async () => { await saveWallet({ ...w, archived: !w.archived }); toast(w.archived ? 'المحفظة رجعت' : 'المحفظة اتخفت'); onClose(); }}>{w.archived ? 'إظهار' : 'إخفاء'}</Button>}
         </div>
       </div>
     </Sheet>
   );
+}
+
+/** Like parseAmount but accepts 0. Returns null when the text isn't a number. */
+function parseBalance(text: string): number | null {
+  if (/^\s*[0٠]+([.٫][0٠]*)?\s*$/.test(text)) return 0;
+  const p = parseAmount(text);
+  return p > 0 ? p : null;
 }
 
 function CategoriesCard({ data }: { data: Data }) {

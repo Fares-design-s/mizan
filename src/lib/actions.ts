@@ -122,6 +122,32 @@ export const resolveWish = (id: number, status: 'bought' | 'cancelled') => db.wi
 export const deleteWish = (id: number) => db.wishes.delete(id);
 
 export const saveWallet = (w: Wallet) => (w.id ? db.wallets.put(w) : db.wallets.add(w));
+
+/**
+ * Fix a wallet whose balance in the app doesn't match reality. The difference is
+ * applied to the wallet's starting balance. If the starting balance was split across
+ * the buckets, it is re-split at the corrected amount.
+ */
+export async function correctWalletBalance(walletId: number, target: number, current: number) {
+  const diff = target - current;
+  if (!diff) return;
+  await db.transaction('rw', db.wallets, db.incomes, db.allocations, db.buckets, async () => {
+    const w = await db.wallets.get(walletId);
+    if (!w) return;
+    const opening = (await db.incomes.where('walletId').equals(walletId).toArray()).filter((i) => i.kind === 'opening');
+    if (opening.length === 0) {
+      await db.wallets.update(walletId, { opening: w.opening + diff });
+      return;
+    }
+    const total = opening.reduce((s, i) => s + i.amount, 0) + diff;
+    for (const i of opening) {
+      await db.incomes.delete(i.id!);
+      await db.allocations.where('incomeId').equals(i.id!).delete();
+    }
+    if (total > 0) await addIncomeRaw({ amount: total, source: 'رصيد البداية', walletId, date: opening[0].date, kind: 'opening' });
+    else if (total < 0) await db.wallets.update(walletId, { opening: w.opening + total });
+  });
+}
 export const saveCategory = (c: Category) => (c.id ? db.categories.put(c) : db.categories.add(c));
 
 export async function updateSplit(split: { needs: number; savings: number; wants: number }, presetId: PresetId | 'custom') {
