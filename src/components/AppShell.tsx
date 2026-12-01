@@ -1,0 +1,143 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { useData } from '@/lib/useData';
+import { Icon } from './ui';
+import { QuickAdd, type QuickAddInit } from './QuickAdd';
+import { Toaster } from './Toast';
+import { ConfirmHost } from './Confirm';
+import { Onboarding } from './Onboarding';
+import { LockScreen } from './LockScreen';
+import { Dashboard } from './views/Dashboard';
+import { Activity } from './views/Activity';
+import { Buckets } from './views/Buckets';
+import { Goals } from './views/Goals';
+import { Reports } from './views/Reports';
+import { Settings } from './views/Settings';
+import { todayISO } from '@/lib/money';
+
+export type View = 'home' | 'activity' | 'buckets' | 'goals' | 'reports' | 'settings';
+const NAV: { id: View; label: string; icon: string }[] = [
+  { id: 'home', label: 'الرئيسية', icon: 'home' },
+  { id: 'activity', label: 'العمليات', icon: 'list' },
+  { id: 'buckets', label: 'الجرار', icon: 'jars' },
+  { id: 'goals', label: 'الأهداف والرغبات', icon: 'target' },
+  { id: 'reports', label: 'التقارير', icon: 'chart' },
+  { id: 'settings', label: 'الإعدادات', icon: 'gear' },
+];
+const isView = (v: string): v is View => NAV.some((n) => n.id === v);
+
+export function AppShell() {
+  const data = useData();
+  const [view, setView] = useState<View>('home');
+  const [add, setAdd] = useState<QuickAddInit | null>(null);
+  const [unlocked, setUnlocked] = useState(false);
+
+  useEffect(() => {
+    const read = () => {
+      const h = location.hash.slice(1);
+      if (h === 'add-expense') { history.replaceState(null, '', location.pathname); setAdd({ mode: 'expense' }); setView('home'); return; }
+      setView(isView(h) ? h : 'home'); window.scrollTo(0, 0);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }, []);
+
+  const go = useCallback((v: View) => { location.hash = v === 'home' ? '' : v; if (v === 'home') setView('home'); }, []);
+  const openAdd = useCallback((i: QuickAddInit) => setAdd(i), []);
+
+  if (!data) return <div className="min-h-dvh flex items-center justify-center text-mute">...</div>;
+  if (!data.setting.onboarded) return <><Onboarding /><Toaster /></>;
+  if (data.setting.pinHash && !unlocked) return <LockScreen pinHash={data.setting.pinHash as string} onUnlock={() => setUnlocked(true)} />;
+
+  const last = data.setting.lastBackup as string | undefined;
+  const daysSinceBackup = last ? Math.floor((Date.parse(todayISO()) - Date.parse(last)) / 864e5) : 999;
+  const firstUse = Math.min(Date.now(), ...data.activity.map((r) => r.ts));
+  const usedForAWeek = Date.now() - firstUse >= 7 * 864e5;
+  const needBackup = usedForAWeek && data.activity.length >= 10 && daysSinceBackup >= 7 && view === 'home';
+
+  return (
+    <div className="min-h-dvh flex flex-col md:flex-row">
+      {/* Sidebar (desktop) */}
+      <nav aria-label="القائمة الرئيسية" className="hidden md:flex w-60 shrink-0 flex-col gap-7 p-5 border-l border-line sticky top-0 h-dvh">
+        <div className="flex items-center gap-3 px-1">
+          <div className="size-10 rounded-xl bg-accent text-bg flex items-center justify-center"><Icon name="scale" size={22} /></div>
+          <span className="text-2xl font-bold">ميزان</span>
+        </div>
+        <div className="flex flex-col gap-1">
+          {NAV.map((n) => (
+            <a key={n.id} href={n.id === 'home' ? '#' : `#${n.id}`} onClick={(e) => { e.preventDefault(); go(n.id); }} aria-current={view === n.id ? 'page' : undefined}
+              className={`flex items-center gap-3 min-h-11 px-3.5 rounded-xl text-[15px] ${view === n.id ? 'bg-raise text-ink font-semibold' : 'text-mute hover:text-ink'}`}>
+              <Icon name={n.icon} size={19} />{n.label}
+            </a>
+          ))}
+        </div>
+        <div className="mt-auto rounded-2xl bg-panel border border-line p-4 flex flex-col gap-2">
+          <div className="text-[13px] text-mute">نظام التقسيم</div>
+          <div className="flex h-2 rounded-full overflow-hidden gap-0.5">{data.buckets.map((b) => <div key={b.id} style={{ flex: b.percent, background: b.color }} />)}</div>
+          <div className="num text-[13px] text-mute">{data.buckets.map((b) => b.percent).join(' / ')}</div>
+        </div>
+      </nav>
+
+      {/* Top bar (mobile) */}
+      <div className="md:hidden sticky top-0 z-30 bg-bg/90 backdrop-blur border-b border-line flex items-center justify-between px-4 h-14">
+        <a href="#" onClick={(e) => { e.preventDefault(); go('home'); }} className="flex items-center gap-2.5">
+          <span className="size-8 rounded-lg bg-accent text-bg flex items-center justify-center"><Icon name="scale" size={18} /></span>
+          <span className="text-lg font-bold">ميزان</span>
+        </a>
+        <div className="flex gap-1">
+          <a href="#buckets" aria-label="الجرار" className={`size-11 rounded-xl flex items-center justify-center ${view === 'buckets' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="jars" /></a>
+          <a href="#settings" aria-label="الإعدادات" className={`size-11 rounded-xl flex items-center justify-center ${view === 'settings' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="gear" /></a>
+        </div>
+      </div>
+
+      <main className="flex-1 min-w-0 w-full max-w-[1240px] mx-auto px-4 md:px-8 pt-5 md:pt-7 pb-28 md:pb-12">
+        {needBackup && (
+          <a href="#settings" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#3D311A] bg-[#221C10] px-4 py-3 text-sm">
+            <span>{last ? `عدّى ${daysSinceBackup} يوم من آخر نسخة احتياطية` : 'لسه ماخدتش نسخة احتياطية من بياناتك'}</span>
+            <span className="text-wants font-semibold shrink-0">خد نسخة</span>
+          </a>
+        )}
+        {view === 'home' && <Dashboard data={data} openAdd={openAdd} go={go} />}
+        {view === 'activity' && <Activity data={data} openAdd={openAdd} />}
+        {view === 'buckets' && <Buckets data={data} go={go} />}
+        {view === 'goals' && <Goals data={data} openAdd={openAdd} />}
+        {view === 'reports' && <Reports data={data} />}
+        {view === 'settings' && <Settings data={data} />}
+      </main>
+
+      {/* Floating add (desktop, non-home) */}
+      <button type="button" aria-label="إضافة سريعة" onClick={() => setAdd({ mode: 'expense' })}
+        className="hidden md:flex fixed bottom-8 left-8 size-14 rounded-2xl bg-accent text-bg items-center justify-center shadow-lg shadow-black/40 hover:brightness-110 cursor-pointer z-30"><Icon name="plus" size={26} stroke={2.5} /></button>
+
+      {/* Bottom nav (mobile) */}
+      <nav aria-label="التنقل" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-panel/95 backdrop-blur border-t border-line safe-bottom">
+        <div className="grid grid-cols-5 items-center h-16">
+          {(['home', 'activity', null, 'goals', 'reports'] as (View | null)[]).map((id) => id === null ? (
+            <div key="add" className="flex justify-center">
+              <button type="button" aria-label="إضافة سريعة" onClick={() => setAdd({ mode: 'expense' })} className="-mt-7 size-14 rounded-2xl bg-accent text-bg flex items-center justify-center shadow-lg shadow-black/50 active:scale-95 transition cursor-pointer"><Icon name="plus" size={26} stroke={2.5} /></button>
+            </div>
+          ) : (() => {
+            const n = NAV.find((x) => x.id === id)!;
+            return (
+              <a key={id} href={id === 'home' ? '#' : `#${id}`} onClick={(e) => { e.preventDefault(); go(id); }} aria-current={view === id ? 'page' : undefined}
+                className={`flex flex-col items-center gap-1 text-[11px] ${view === id ? 'text-accent' : 'text-mute'}`}>
+                <Icon name={n.icon} size={21} />{id === 'goals' ? 'الأهداف' : n.label}
+              </a>
+            );
+          })())}
+        </div>
+      </nav>
+
+      <QuickAdd init={add} onClose={() => setAdd(null)} data={data} />
+      <ConfirmHost />
+      <Toaster />
+    </div>
+  );
+}

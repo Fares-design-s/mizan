@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-700.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --color-bg: #0B0F14;
+  --color-panel: #131922;
+  --color-panel2: #0F141B;
+  --color-raise: #1A2230;
+  --color-line: #1E2733;
+  --color-line2: #2A3545;
+  --color-ink: #E8EEF5;
+  --color-soft: #C9D3DF;
+  --color-mute: #9AA8B8;
+  --color-accent: #34D399;
+  --color-needs: #6C9BFF;
+  --color-wants: #F5B84A;
+  --color-danger: #F87171;
+}
+
+html, body { background: var(--color-bg); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+.num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+input, select, textarea, button { font: inherit; }
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.sheet-in { animation: sheet-up .22s ease-out; }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+.fade-in { animation: fade-in .2s ease-out; }

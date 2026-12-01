@@ -1,0 +1,223 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import type { Data } from '@/lib/useData';
+import type { Category, Priority, Wallet, WalletType } from '@/lib/db';
+import { exportBackup, hashPin, importBackup, PRESETS, resetAll, saveCategory, saveWallet, setSetting, updateSplit, type PresetId } from '@/lib/actions';
+import { fmt, parseAmount, PRIORITIES, todayISO } from '@/lib/money';
+import { Button, Card, Chips, Dot, Field, Icon, inputCls, Sheet } from '../ui';
+import { toast } from '../Toast';
+import { ask } from '../Confirm';
+import { useInstall } from '../useInstall';
+
+const WTYPES: { value: WalletType; label: string }[] = [
+  { value: 'cash', label: 'كاش' }, { value: 'bank', label: 'بنك' }, { value: 'mobile', label: 'محفظة موبايل' }, { value: 'other', label: 'تاني' },
+];
+
+export function Settings({ data }: { data: Data }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <h1 className="text-2xl font-bold">الإعدادات</h1>
+      <InstallCard />
+      <SplitCard data={data} />
+      <WalletsCard data={data} />
+      <CategoriesCard data={data} />
+      <PinCard data={data} />
+      <BackupCard data={data} />
+      <Card title="مسح كل البيانات">
+        <p className="text-sm text-mute">هيمسح كل حاجة من على الجهاز ده ويرجعك لأول خطوة. خد نسخة احتياطية الأول.</p>
+        <Button variant="danger" onClick={async () => { if (await ask('متأكد؟ كل البيانات هتتمسح ومش هترجع.', 'امسح كل حاجة')) { await resetAll(); location.reload(); } }}>امسح كل حاجة</Button>
+      </Card>
+      <p className="text-xs text-mute text-center pb-4">ميزان · النسخة الأولى · بياناتك محفوظة على الجهاز ده بس</p>
+    </div>
+  );
+}
+
+function InstallCard() {
+  const { canPrompt, prompt, installed, isIOS } = useInstall();
+  if (installed) return null;
+  return (
+    <Card title="ثبّت ميزان على جهازك">
+      {canPrompt ? (
+        <>
+          <p className="text-sm text-mute">هيبقى ليه أيقونة ويفتح في شاشة كاملة ويشتغل من غير نت.</p>
+          <Button variant="primary" onClick={prompt}><Icon name="download" size={18} />ثبّت التطبيق</Button>
+        </>
+      ) : isIOS ? (
+        <ol className="text-sm text-soft list-decimal pr-5 flex flex-col gap-1.5">
+          <li>افتح الصفحة دي من Safari</li>
+          <li>اضغط زرار المشاركة (المربع اللي طالع منه سهم)</li>
+          <li>اختار &quot;إضافة إلى الشاشة الرئيسية&quot;</li>
+        </ol>
+      ) : (
+        <p className="text-sm text-mute">من Chrome على الموبايل: القائمة (⋮) ← &quot;تثبيت التطبيق&quot; أو &quot;إضافة للشاشة الرئيسية&quot;. على الكمبيوتر: أيقونة التثبيت في شريط العنوان.</p>
+      )}
+    </Card>
+  );
+}
+
+function SplitCard({ data }: { data: Data }) {
+  const current = (data.setting.preset as PresetId | 'custom') ?? 'thirds';
+  const pct = (id: string) => data.bucketById.get(id)?.percent ?? 0;
+  const [mode, setMode] = useState<PresetId | 'custom'>(current);
+  const [custom, setCustom] = useState({ needs: String(pct('needs')), savings: String(pct('savings')), wants: String(pct('wants')) });
+  const nums = { needs: Number(custom.needs) || 0, savings: Number(custom.savings) || 0, wants: Number(custom.wants) || 0 };
+  const total = nums.needs + nums.savings + nums.wants;
+  const split = mode === 'custom' ? nums : PRESETS[mode];
+  const changed = mode !== current || (mode === 'custom' && (nums.needs !== pct('needs') || nums.savings !== pct('savings') || nums.wants !== pct('wants')));
+  const valid = mode !== 'custom' || total === 100;
+  return (
+    <Card title="نظام تقسيم الدخل">
+      <p className="text-sm text-mute -mt-1">التغيير بيأثر على الدخل الجاي بس، مش اللي اتقسم قبل كده.</p>
+      <div className="grid gap-2">
+        {(Object.keys(PRESETS) as PresetId[]).map((k) => (
+          <button key={k} type="button" onClick={() => setMode(k)} aria-pressed={mode === k}
+            className={`text-right rounded-2xl border p-4 cursor-pointer transition ${mode === k ? 'border-accent bg-accent/5' : 'border-line2 hover:bg-raise'}`}>
+            <div className="flex justify-between items-center"><span className="font-semibold">{PRESETS[k].name}</span><span className="text-xs text-mute">أساسيات <span className="num">{PRESETS[k].needs}</span> · ادخار <span className="num">{PRESETS[k].savings}</span> · حياة <span className="num">{PRESETS[k].wants}</span></span></div>
+            <div className="text-sm text-mute mt-1">{PRESETS[k].desc}</div>
+          </button>
+        ))}
+        <button type="button" onClick={() => setMode('custom')} aria-pressed={mode === 'custom'}
+          className={`text-right rounded-2xl border p-4 cursor-pointer transition ${mode === 'custom' ? 'border-accent bg-accent/5' : 'border-line2 hover:bg-raise'}`}>
+          <span className="font-semibold">نسب مخصصة</span>
+        </button>
+      </div>
+      {mode === 'custom' && (
+        <div className="grid grid-cols-3 gap-3">
+          {(['needs', 'savings', 'wants'] as const).map((k) => (
+            <Field key={k} label={data.bucketById.get(k)?.name ?? k}>
+              <input inputMode="numeric" value={custom[k]} onChange={(e) => setCustom({ ...custom, [k]: e.target.value.replace(/\D/g, '') })} className={inputCls + ' num text-center'} />
+            </Field>
+          ))}
+          <div className={`col-span-3 text-sm ${total === 100 ? 'text-mute' : 'text-danger'}`}>المجموع <span className="num">{total}%</span>{total !== 100 && ' · لازم يبقى 100%'}</div>
+        </div>
+      )}
+      <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5">
+        <div style={{ flex: split.needs, background: '#6C9BFF' }} /><div style={{ flex: split.savings, background: '#34D399' }} /><div style={{ flex: split.wants, background: '#F5B84A' }} />
+      </div>
+      {changed && <Button variant="primary" disabled={!valid} onClick={async () => { await updateSplit(split, mode); toast('اتغير نظام التقسيم'); }}>احفظ النظام الجديد</Button>}
+    </Card>
+  );
+}
+
+function WalletsCard({ data }: { data: Data }) {
+  const [edit, setEdit] = useState<Wallet | null>(null);
+  return (
+    <Card title="المحافظ" action={<Button onClick={() => setEdit({ name: '', type: 'cash', opening: 0 })}><Icon name="plus" size={18} />محفظة</Button>}>
+      {data.wallets.map((w) => (
+        <button key={w.id} type="button" onClick={() => setEdit(w)} className={`text-right flex items-center justify-between py-3 border-b border-raise cursor-pointer ${w.archived ? 'opacity-50' : ''}`}>
+          <span className="inline-flex items-center gap-3"><span className="size-10 rounded-xl bg-raise flex items-center justify-center text-soft"><Icon name="wallet" size={18} /></span>
+            <span className="flex flex-col"><span className="font-semibold">{w.name}</span><span className="text-xs text-mute">{WTYPES.find((t) => t.value === w.type)?.label}{w.archived ? ' · مخفية' : ''}</span></span></span>
+          <span className="num font-semibold">{fmt(data.walletBalance(w))}</span>
+        </button>
+      ))}
+      <WalletSheet wallet={edit} onClose={() => setEdit(null)} />
+    </Card>
+  );
+}
+
+function WalletSheet({ wallet, onClose }: { wallet: Wallet | null; onClose: () => void }) {
+  const [w, setW] = useState<Wallet | null>(wallet);
+  const [opening, setOpening] = useState('');
+  useEffect(() => { setW(wallet); setOpening(wallet?.opening ? String(wallet.opening / 100) : ''); }, [wallet]);
+  if (!w) return null;
+  return (
+    <Sheet open={!!wallet} onClose={onClose} title={w.id ? 'تعديل المحفظة' : 'محفظة جديدة'}>
+      <div className="flex flex-col gap-4">
+        <Field label="الاسم"><input value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} placeholder="مثلًا: إنستاباي" className={inputCls} /></Field>
+        <Field label="النوع" group><Chips label="النوع" value={w.type} onChange={(type) => setW({ ...w, type })} options={WTYPES} /></Field>
+        <Field label="الرصيد الافتتاحي" hint="الفلوس اللي كانت فيها قبل ما تبدأ تستخدم ميزان (مش بتتقسم على الجرار)">
+          <input inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" className={inputCls + ' num text-right'} />
+        </Field>
+        <div className="flex gap-2">
+          <Button variant="primary" className="flex-1" disabled={!w.name.trim()} onClick={async () => { await saveWallet({ ...w, name: w.name.trim(), opening: opening ? parseAmount(opening) : 0 }); toast('اتحفظت المحفظة'); onClose(); }}>احفظ</Button>
+          {w.id && <Button onClick={async () => { await saveWallet({ ...w, archived: !w.archived }); toast(w.archived ? 'المحفظة رجعت' : 'المحفظة اتخفت'); onClose(); }}>{w.archived ? 'إظهار' : 'إخفاء'}</Button>}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function CategoriesCard({ data }: { data: Data }) {
+  const [edit, setEdit] = useState<Category | null>(null);
+  return (
+    <Card title="التصنيفات" action={<Button onClick={() => setEdit({ name: '', bucketId: 'needs', priority: 1 })}><Icon name="plus" size={18} />تصنيف</Button>}>
+      <p className="text-sm text-mute -mt-1">كل تصنيف ليه جرة وأولوية افتراضية، فمش هتختار كل مرة.</p>
+      {data.buckets.map((b) => (
+        <div key={b.id} className="flex flex-col gap-2">
+          <div className="text-sm text-mute inline-flex items-center gap-2"><Dot color={b.color} />{b.name}</div>
+          <div className="flex flex-wrap gap-2">
+            {data.categories.filter((c) => c.bucketId === b.id).map((c) => (
+              <button key={c.id} type="button" onClick={() => setEdit(c)} className={`min-h-10 px-3.5 rounded-full border border-line2 text-sm inline-flex items-center gap-2 hover:bg-raise cursor-pointer ${c.archived ? 'opacity-40 line-through' : ''}`}>
+                {c.name}<span className="size-2 rounded-full" style={{ background: PRIORITIES[c.priority].color }} />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <CategorySheet data={data} cat={edit} onClose={() => setEdit(null)} />
+    </Card>
+  );
+}
+
+function CategorySheet({ data, cat, onClose }: { data: Data; cat: Category | null; onClose: () => void }) {
+  const [c, setC] = useState<Category | null>(cat);
+  useEffect(() => setC(cat), [cat]);
+  if (!c) return null;
+  return (
+    <Sheet open={!!cat} onClose={onClose} title={c.id ? 'تعديل التصنيف' : 'تصنيف جديد'}>
+      <div className="flex flex-col gap-4">
+        <Field label="الاسم"><input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} className={inputCls} /></Field>
+        <Field label="الجرة" group><Chips label="الجرة" value={c.bucketId} onChange={(bucketId) => setC({ ...c, bucketId })} options={data.buckets.map((b) => ({ value: b.id, label: b.name, color: b.color }))} /></Field>
+        <Field label="الأولوية الافتراضية" group><Chips label="الأولوية" value={c.priority} onChange={(priority) => setC({ ...c, priority: priority as Priority })} options={([1, 2, 3, 4] as Priority[]).map((p) => ({ value: p, label: PRIORITIES[p].name, color: PRIORITIES[p].color }))} /></Field>
+        <div className="flex gap-2">
+          <Button variant="primary" className="flex-1" disabled={!c.name.trim()} onClick={async () => { await saveCategory({ ...c, name: c.name.trim() }); toast('اتحفظ التصنيف'); onClose(); }}>احفظ</Button>
+          {c.id && <Button onClick={async () => { await saveCategory({ ...c, archived: !c.archived }); onClose(); }}>{c.archived ? 'إظهار' : 'إخفاء'}</Button>}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function PinCard({ data }: { data: Data }) {
+  const has = !!data.setting.pinHash;
+  const [pin, setPin] = useState('');
+  return (
+    <Card title="قفل برقم سري">
+      <p className="text-sm text-mute -mt-1">{has ? 'التطبيق مقفول برقم سري. هيطلبه كل ما تفتحه.' : 'حط رقم سري من 4 أرقام يتطلب كل ما تفتح التطبيق.'}</p>
+      {has ? (
+        <Button variant="danger" onClick={async () => { await setSetting('pinHash', null); toast('اتشال القفل'); }}><Icon name="lock" size={18} />شيل القفل</Button>
+      ) : (
+        <div className="flex gap-2">
+          <input aria-label="الرقم السري" inputMode="numeric" type="password" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" className={inputCls + ' num text-center tracking-[0.5em] max-w-40'} />
+          <Button variant="primary" disabled={pin.length < 4} onClick={async () => { await setSetting('pinHash', await hashPin(pin)); setPin(''); toast('اتقفل التطبيق برقم سري'); }}>فعّل القفل</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function BackupCard({ data }: { data: Data }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const last = data.setting.lastBackup as string | undefined;
+  return (
+    <Card title="النسخة الاحتياطية">
+      <p className="text-sm text-mute -mt-1">بياناتك على الجهاز ده بس. خد نسخة كل أسبوع واحفظها في Google Drive أو ابعتها لنفسك. وتقدر تستخدمها عشان تنقل بياناتك لجهاز تاني.</p>
+      <div className="text-sm">آخر نسخة: <span className="text-soft">{last ?? 'لسه ماخدتش نسخة'}</span></div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={async () => {
+          const json = await exportBackup();
+          const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+          const a = document.createElement('a'); a.href = url; a.download = `mizan-backup-${todayISO()}.json`; a.click(); URL.revokeObjectURL(url);
+          await setSetting('lastBackup', todayISO()); toast('اتحفظت النسخة');
+        }}><Icon name="download" size={18} />نزّل نسخة</Button>
+        <Button onClick={() => fileRef.current?.click()}><Icon name="upload" size={18} />استرجع من نسخة</Button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => {
+          const f = e.target.files?.[0]; if (!f) return;
+          if (!(await ask('الاسترجاع هيمسح البيانات الحالية ويحط مكانها اللي في النسخة. نكمل؟', 'استرجع'))) { e.target.value = ''; return; }
+          try { await importBackup(await f.text()); toast('اترجعت البيانات'); } catch (err) { toast((err as Error).message || 'الملف مش سليم'); }
+          e.target.value = '';
+        }} />
+      </div>
+    </Card>
+  );
+}

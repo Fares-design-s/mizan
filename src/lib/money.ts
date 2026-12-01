@@ -1,0 +1,73 @@
+import type { Bucket, Priority } from './db';
+
+export const toP = (pounds: number) => Math.round(pounds * 100);
+export const fromP = (p: number) => p / 100;
+
+/** 12345600 -> "123,456" ; 12345 -> "123.45" */
+export function fmt(p: number, opts: { sign?: boolean } = {}) {
+  const v = Math.abs(p) / 100;
+  const s = v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const sign = p < 0 ? '−' : opts.sign && p > 0 ? '+' : '';
+  return sign + s;
+}
+
+export function parseAmount(text: string): number {
+  const western = text
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[٫,،\s]/g, (c) => (c === '٫' ? '.' : ''));
+  const n = parseFloat(western);
+  return Number.isFinite(n) && n > 0 ? toP(n) : 0;
+}
+
+/**
+ * Split an income across buckets by percent. Whole-pound incomes are split
+ * into whole pounds; whatever is left after rounding goes to the savings bucket.
+ */
+export function allocate(amount: number, buckets: Bucket[]) {
+  const unit = amount % 100 === 0 ? 100 : 1;
+  const parts = buckets.map((b) => ({ bucketId: b.id, amount: Math.floor((amount * b.percent) / 100 / unit) * unit }));
+  const rest = amount - parts.reduce((s, p) => s + p.amount, 0);
+  const target = parts.find((p) => buckets.find((b) => b.id === p.bucketId)?.isSavings) ?? parts[0];
+  if (target) target.amount += rest;
+  return parts;
+}
+
+export const PRIORITIES: Record<Priority, { name: string; short: string; action: string; color: string; bg: string; border: string }> = {
+  1: { name: 'مهم وضروري', short: 'مهم وضروري', action: 'اصرف فورًا', color: '#4ADE80', bg: '#12201A', border: '#1F3A2B' },
+  2: { name: 'مهم ومش ضروري', short: 'مهم مش ضروري', action: 'خطط له', color: '#7FA8FF', bg: '#121A2A', border: '#1F2D47' },
+  3: { name: 'ضروري ومش مهم', short: 'ضروري مش مهم', action: 'قلّله', color: '#F5B84A', bg: '#221C10', border: '#3D311A' },
+  4: { name: 'لا مهم ولا ضروري', short: 'لا ده ولا ده', action: 'استنى 48 ساعة', color: '#F87171', bg: '#231416', border: '#3F2226' },
+};
+
+export const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+export const pad = (n: number) => String(n).padStart(2, '0');
+export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+export const monthKey = (iso: string) => iso.slice(0, 7);
+export const currentMonth = () => todayISO().slice(0, 7);
+export function shiftMonth(key: string, delta: number) {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+export const monthName = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1];
+export const monthLabel = (key: string) => `${monthName(key)} ${key.slice(0, 4)}`;
+
+export function dayLabel(iso: string) {
+  const t = todayISO();
+  if (iso === t) return 'النهارده';
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (iso === `${y.getFullYear()}-${pad(y.getMonth() + 1)}-${pad(y.getDate())}`) return 'امبارح';
+  return `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+}
+
+export function daysLeftInMonth() {
+  const d = new Date();
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return last - d.getDate();
+}
+
+export function pctChange(now: number, before: number) {
+  if (!before) return null;
+  return Math.round(((now - before) / before) * 100);
+}
