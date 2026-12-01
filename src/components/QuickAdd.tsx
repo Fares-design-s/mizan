@@ -8,7 +8,7 @@ import { Button, Chips, Dot, Field, Icon, inputCls, Sheet } from './ui';
 import { toast } from './Toast';
 
 export type QuickAddInit =
-  | { mode: 'expense'; edit?: Expense; prefill?: { amount?: number; note?: string; categoryId?: number; priority?: Priority } }
+  | { mode: 'expense'; edit?: Expense; prefill?: { amount?: number; note?: string; categoryId?: string; priority?: Priority } }
   | { mode: 'income'; edit?: Income }
   | { mode: 'transfer' };
 
@@ -44,11 +44,11 @@ function AmountInput({ value, onChange, autoFocus }: { value: string; onChange: 
   );
 }
 
-function WalletChips({ data, value, onChange, label = 'المحفظة' }: { data: Data; value: number; onChange: (v: number) => void; label?: string }) {
+function WalletChips({ data, value, onChange, label = 'المحفظة' }: { data: Data; value: string; onChange: (v: string) => void; label?: string }) {
   return (
     <Field label={label} group>
       <Chips label={label} value={value} onChange={onChange}
-        options={data.activeWallets.map((w) => ({ value: w.id!, label: <span>{w.name} · <span className="num text-mute">{fmt(data.walletBalance(w))}</span></span> }))} />
+        options={data.activeWallets.map((w) => ({ value: w.id, label: <span>{w.name} · <span className="num text-mute">{fmt(data.walletBalance(w))}</span></span> }))} />
     </Field>
   );
 }
@@ -57,25 +57,25 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
   const e = init.edit;
   const pre = init.prefill;
   const usage = useMemo(() => {
-    const m = new Map<number, number>();
+    const m = new Map<string, number>();
     for (const x of data.expenses) m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + 1);
     return m;
   }, [data.expenses]);
-  const cats = [...data.activeCategories].sort((a, b) => (usage.get(b.id!) ?? 0) - (usage.get(a.id!) ?? 0));
-  const firstCat = data.catById.get(e?.categoryId ?? pre?.categoryId ?? -1) ?? cats[0];
+  const cats = [...data.activeCategories].sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0));
+  const firstCat = data.catById.get(e?.categoryId ?? pre?.categoryId ?? '') ?? cats[0];
 
   const [amount, setAmount] = useState(e ? String(e.amount / 100) : pre?.amount ? String(pre.amount / 100) : '');
-  const [catId, setCatId] = useState<number>(firstCat?.id ?? 0);
+  const [catId, setCatId] = useState<string>(firstCat?.id ?? '');
   const [bucketId, setBucketId] = useState<string>(e?.bucketId ?? firstCat?.bucketId ?? 'needs');
   const [priority, setPriority] = useState<Priority>(e?.priority ?? pre?.priority ?? firstCat?.priority ?? 1);
   const lastWallet = [...data.expenses].sort((a, b) => b.createdAt - a.createdAt).find((x) => data.activeWallets.some((w) => w.id === x.walletId))?.walletId;
-  const [walletId, setWalletId] = useState<number>(e?.walletId ?? lastWallet ?? data.activeWallets[0]?.id ?? 0);
+  const [walletId, setWalletId] = useState<string>(e?.walletId ?? lastWallet ?? data.activeWallets[0]?.id ?? '');
   const [date, setDate] = useState(e?.date ?? todayISO());
   const [note, setNote] = useState(e?.note ?? pre?.note ?? '');
   const [cover, setCover] = useState<'none' | 'wants' | 'loan' | 'negative'>('none');
   const [loanConfirm, setLoanConfirm] = useState(0);
 
-  const pickCat = (id: number) => {
+  const pickCat = (id: string) => {
     setCatId(id);
     const c = data.catById.get(id);
     if (c) { setBucketId(c.bucketId); setPriority(c.priority); }
@@ -116,7 +116,7 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
     <div className="flex flex-col gap-5">
       <AmountInput value={amount} onChange={setAmount} autoFocus={!e} />
       <Field label="التصنيف" group>
-        <Chips label="التصنيف" value={catId} onChange={pickCat} options={cats.map((c) => ({ value: c.id!, label: c.name }))} />
+        <Chips label="التصنيف" value={catId} onChange={pickCat} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
       </Field>
       <Field label="الأولوية" group>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="الأولوية">
@@ -168,7 +168,7 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
 
       <div className="flex gap-3">
         <Button variant="primary" className="flex-1" onClick={save} disabled={!valid}>{e ? 'احفظ التعديل' : priority === 4 ? 'اشتريها دلوقتي' : 'سجّل المصروف'}</Button>
-        {e && <Button variant="danger" ariaLabel="حذف" onClick={async () => { await deleteExpense(e.id!); toast('اتحذفت العملية'); onDone(); }}><Icon name="trash" size={18} /></Button>}
+        {e && <Button variant="danger" ariaLabel="حذف" onClick={async () => { await deleteExpense(e.id); toast('اتحذفت العملية'); onDone(); }}><Icon name="trash" size={18} /></Button>}
       </div>
     </div>
   );
@@ -184,7 +184,7 @@ function IncomeForm({ data, edit, onDone }: { data: Data; edit?: Income; onDone:
   }, [data.incomes]);
   const [amount, setAmount] = useState(edit ? String(edit.amount / 100) : '');
   const [source, setSource] = useState(edit?.source ?? sources[0]);
-  const [walletId, setWalletId] = useState<number>(edit?.walletId ?? data.activeWallets.find((w) => w.type === 'bank')?.id ?? data.activeWallets[0]?.id ?? 0);
+  const [walletId, setWalletId] = useState<string>(edit?.walletId ?? data.activeWallets.find((w) => w.type === 'bank')?.id ?? data.activeWallets[0]?.id ?? '');
   const [date, setDate] = useState(edit?.date ?? todayISO());
   const [note, setNote] = useState(edit?.note ?? '');
   const p = parseAmount(amount);
@@ -224,7 +224,7 @@ function IncomeForm({ data, edit, onDone }: { data: Data; edit?: Income; onDone:
       </div>
       <div className="flex gap-3">
         <Button variant="primary" className="flex-1" onClick={save} disabled={!valid}>{edit ? 'احفظ التعديل' : 'سجّل الدخل وقسّمه'}</Button>
-        {edit && <Button variant="danger" ariaLabel="حذف" onClick={async () => { await deleteIncome(edit.id!); toast('اتحذف الدخل وتقسيمه'); onDone(); }}><Icon name="trash" size={18} /></Button>}
+        {edit && <Button variant="danger" ariaLabel="حذف" onClick={async () => { await deleteIncome(edit.id); toast('اتحذف الدخل وتقسيمه'); onDone(); }}><Icon name="trash" size={18} /></Button>}
       </div>
     </div>
   );
@@ -233,8 +233,8 @@ function IncomeForm({ data, edit, onDone }: { data: Data; edit?: Income; onDone:
 function TransferForm({ data, onDone }: { data: Data; onDone: () => void }) {
   const ws = data.activeWallets;
   const [amount, setAmount] = useState('');
-  const [from, setFrom] = useState<number>(ws[0]?.id ?? 0);
-  const [to, setTo] = useState<number>(ws[1]?.id ?? 0);
+  const [from, setFrom] = useState<string>(ws[0]?.id ?? '');
+  const [to, setTo] = useState<string>(ws[1]?.id ?? '');
   const [fee, setFee] = useState('');
   const [date, setDate] = useState(todayISO());
   const p = parseAmount(amount);

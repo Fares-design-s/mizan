@@ -14,6 +14,9 @@ import { Goals } from './views/Goals';
 import { Reports } from './views/Reports';
 import { Settings } from './views/Settings';
 import { todayISO } from '@/lib/money';
+import { migrateOldDb } from '@/lib/migrate';
+import { startSync } from '@/lib/sync';
+import { ChoiceDialog, SyncBadge } from './Account';
 
 export type View = 'home' | 'activity' | 'buckets' | 'goals' | 'reports' | 'settings';
 const NAV: { id: View; label: string; icon: string }[] = [
@@ -31,6 +34,9 @@ export function AppShell() {
   const [view, setView] = useState<View>('home');
   const [add, setAdd] = useState<QuickAddInit | null>(null);
   const [unlocked, setUnlocked] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => { migrateOldDb().catch((e) => console.warn('migration', e)).finally(() => { setReady(true); startSync().catch((e) => console.warn('sync', e)); }); }, []);
 
   useEffect(() => {
     const read = () => {
@@ -52,11 +58,11 @@ export function AppShell() {
   const go = useCallback((v: View) => { location.hash = v === 'home' ? '' : v; if (v === 'home') setView('home'); }, []);
   const openAdd = useCallback((i: QuickAddInit) => setAdd(i), []);
 
-  if (!data) return <div className="min-h-dvh flex items-center justify-center text-mute">...</div>;
-  if (!data.setting.onboarded) return <><Onboarding /><Toaster /></>;
-  if (data.setting.pinHash && !unlocked) return <LockScreen pinHash={data.setting.pinHash as string} onUnlock={() => setUnlocked(true)} />;
+  if (!data || !ready) return <div className="min-h-dvh flex items-center justify-center text-mute">...</div>;
+  if (!data.setting.onboarded) return <><Onboarding /><ChoiceDialog /><ConfirmHost /><Toaster /></>;
+  if (data.device.pinHash && !unlocked) return <LockScreen pinHash={data.device.pinHash as string} onUnlock={() => setUnlocked(true)} />;
 
-  const last = data.setting.lastBackup as string | undefined;
+  const last = data.device.lastBackup as string | undefined;
   const daysSinceBackup = last ? Math.floor((Date.parse(todayISO()) - Date.parse(last)) / 864e5) : 999;
   const firstUse = Math.min(Date.now(), ...data.activity.map((r) => r.ts));
   const usedForAWeek = Date.now() - firstUse >= 7 * 864e5;
@@ -78,7 +84,8 @@ export function AppShell() {
             </a>
           ))}
         </div>
-        <div className="mt-auto rounded-2xl bg-panel border border-line p-4 flex flex-col gap-2">
+        <div className="mt-auto -mb-4"><SyncBadge onClick={() => go('settings')} /></div>
+        <div className="rounded-2xl bg-panel border border-line p-4 flex flex-col gap-2">
           <div className="text-[13px] text-mute">نظام التقسيم</div>
           <div className="flex h-2 rounded-full overflow-hidden gap-0.5">{data.buckets.map((b) => <div key={b.id} style={{ flex: b.percent, background: b.color }} />)}</div>
           <div className="num text-[13px] text-mute">{data.buckets.map((b) => b.percent).join(' / ')}</div>
@@ -92,6 +99,7 @@ export function AppShell() {
           <span className="text-lg font-bold">ميزان</span>
         </a>
         <div className="flex gap-1">
+          <SyncBadge onClick={() => go('settings')} />
           <a href="#buckets" aria-label="الجرار" className={`size-11 rounded-xl flex items-center justify-center ${view === 'buckets' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="jars" /></a>
           <a href="#settings" aria-label="الإعدادات" className={`size-11 rounded-xl flex items-center justify-center ${view === 'settings' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="gear" /></a>
         </div>
@@ -136,6 +144,7 @@ export function AppShell() {
       </nav>
 
       <QuickAdd init={add} onClose={() => setAdd(null)} data={data} />
+      <ChoiceDialog />
       <ConfirmHost />
       <Toaster />
     </div>

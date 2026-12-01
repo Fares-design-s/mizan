@@ -1,5 +1,5 @@
 /* Mizan service worker: works offline after the first visit. */
-const CACHE = 'mizan-v1';
+const CACHE = 'mizan-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -2,8 +2,11 @@
 import { useRef, useState } from 'react';
 import type { WalletType } from '@/lib/db';
 import { finishOnboarding, importBackup, PRESETS, type PresetId } from '@/lib/actions';
-import { fmt, parseAmount } from '@/lib/money';
-import { Button, Icon, inputCls } from './ui';
+import { DEFAULT_PERIOD, fmt, parseAmount, type Period } from '@/lib/money';
+import { PeriodChooser } from './views/Settings';
+import { AuthForm } from './Account';
+import { syncAvailable } from '@/lib/backend';
+import { Button, Icon, inputCls, Sheet } from './ui';
 
 type W = { name: string; type: WalletType; opening: string };
 
@@ -16,9 +19,11 @@ export function Onboarding() {
   ]);
   const [preset, setPreset] = useState<PresetId>('thirds');
   const [splitOpening, setSplitOpening] = useState(true);
+  const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const [busy, setBusy] = useState(false);
   const [restoreErr, setRestoreErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [authOpen, setAuthOpen] = useState(false);
   const total = wallets.reduce((s, w) => s + parseAmount(w.opening), 0);
   const validWallets = wallets.filter((w) => w.name.trim());
 
@@ -26,7 +31,7 @@ export function Onboarding() {
     setBusy(true);
     await finishOnboarding({
       wallets: validWallets.map((w) => ({ name: w.name.trim(), type: w.type, opening: parseAmount(w.opening) })),
-      split: PRESETS[preset], presetId: preset, splitOpening,
+      split: PRESETS[preset], presetId: preset, splitOpening, period,
     });
   };
 
@@ -36,9 +41,9 @@ export function Onboarding() {
         <div className="flex items-center gap-3">
           <div className="size-11 rounded-2xl bg-accent text-bg flex items-center justify-center"><Icon name="scale" size={24} /></div>
           <span className="text-2xl font-bold">ميزان</span>
-          <span className="mr-auto text-sm text-mute num">{step + 1} / 3</span>
+          <span className="mr-auto text-sm text-mute num">{step + 1} / 4</span>
         </div>
-        <div className="flex gap-1.5">{[0, 1, 2].map((i) => <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-accent' : 'bg-line'}`} />)}</div>
+        <div className="flex gap-1.5">{[0, 1, 2, 3].map((i) => <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-accent' : 'bg-line'}`} />)}</div>
 
         {step === 0 && (
           <div className="flex flex-col gap-5 fade-in">
@@ -52,7 +57,9 @@ export function Onboarding() {
               ))}
             </ul>
             <Button variant="primary" onClick={() => setStep(1)}>يلا نبدأ</Button>
+            {syncAvailable() && <Button onClick={() => setAuthOpen(true)}><Icon name="user" size={18} />عندي حساب</Button>}
             <Button onClick={() => fileRef.current?.click()}><Icon name="upload" size={18} />عندي نسخة احتياطية</Button>
+            <Sheet open={authOpen} onClose={() => setAuthOpen(false)} title="الحساب"><AuthForm onDone={() => setAuthOpen(false)} /></Sheet>
             <input ref={fileRef} type="file" hidden aria-label="اختار ملف النسخة الاحتياطية" onChange={async (e) => {
               const f = e.target.files?.[0]; e.target.value = '';
               if (!f) return;
@@ -98,6 +105,20 @@ export function Onboarding() {
         {step === 2 && (
           <div className="flex flex-col gap-5 fade-in">
             <div>
+              <h1 className="text-2xl font-bold">دخلك بييجي إمتى؟</h1>
+              <p className="text-mute mt-2 text-sm">لو بتقبض كل أسبوع، الداشبورد والتقارير هتتحسب أسبوع بأسبوع. وأي دخل بيتقسم على الجرار أول ما تسجله في الحالتين.</p>
+            </div>
+            <PeriodChooser value={period} onChange={setPeriod} />
+            <div className="flex gap-3">
+              <Button onClick={() => setStep(1)}>رجوع</Button>
+              <Button variant="primary" className="flex-1" onClick={() => setStep(3)}>التالي</Button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="flex flex-col gap-5 fade-in">
+            <div>
               <h1 className="text-2xl font-bold">هنقسم الدخل إزاي؟</h1>
               <p className="text-mute mt-2 text-sm">تقدر تغيّر النسب بعدين من الإعدادات.</p>
             </div>
@@ -116,7 +137,7 @@ export function Onboarding() {
               })}
             </div>
             <div className="flex gap-3">
-              <Button onClick={() => setStep(1)}>رجوع</Button>
+              <Button onClick={() => setStep(2)}>رجوع</Button>
               <Button variant="primary" className="flex-1" disabled={busy} onClick={finish}>ابدأ استخدم ميزان</Button>
             </div>
           </div>

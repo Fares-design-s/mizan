@@ -67,6 +67,55 @@ export function daysLeftInMonth() {
   return last - d.getDate();
 }
 
+/* ---------- income period: monthly or weekly ---------- */
+
+/** startDay: 0 = Sunday … 6 = Saturday (JS getDay). */
+export type Period = { type: 'month' } | { type: 'week'; startDay: number };
+export const DEFAULT_PERIOD: Period = { type: 'month' };
+export const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+
+const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+
+/** Month key "YYYY-MM", or for weeks the start date "YYYY-MM-DD". */
+export function periodKey(dateISO: string, p: Period) {
+  if (p.type === 'month') return dateISO.slice(0, 7);
+  const d = parse(dateISO);
+  d.setDate(d.getDate() - ((d.getDay() - p.startDay + 7) % 7));
+  return iso(d);
+}
+export const currentPeriod = (p: Period) => periodKey(todayISO(), p);
+export function shiftPeriod(key: string, delta: number, p: Period) {
+  if (p.type === 'month') return shiftMonth(key, delta);
+  const d = parse(key); d.setDate(d.getDate() + 7 * delta); return iso(d);
+}
+const short = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+export function periodLabel(key: string, p: Period) {
+  if (p.type === 'month') return monthLabel(key);
+  const a = parse(key); const b = parse(key); b.setDate(b.getDate() + 6);
+  return `${short(a)} – ${short(b)}`;
+}
+/** Short label for chart axes. */
+export function periodTick(key: string, p: Period) {
+  return p.type === 'month' ? monthName(key) : short(parse(key));
+}
+/** "الشهر ده" / "الأسبوع ده" style words. */
+export const unitWord = (p: Period) => (p.type === 'month' ? 'الشهر' : 'الأسبوع');
+export function periodName(key: string, p: Period) {
+  return p.type === 'month' ? monthName(key) : 'الأسبوع';
+}
+export function daysLeftInPeriod(p: Period) {
+  if (p.type === 'month') return daysLeftInMonth();
+  const end = parse(currentPeriod(p)); end.setDate(end.getDate() + 6);
+  return Math.round((end.getTime() - parse(todayISO()).getTime()) / 864e5);
+}
+/** How many whole periods until a date (at least 1). */
+export function periodsUntil(dateISO: string, p: Period) {
+  const now = parse(todayISO()); const d = parse(dateISO);
+  if (p.type === 'month') return Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth());
+  return Math.max(1, Math.ceil((d.getTime() - now.getTime()) / (7 * 864e5)));
+}
+
 export function pctChange(now: number, before: number) {
   if (!before) return null;
   return Math.round(((now - before) / before) * 100);

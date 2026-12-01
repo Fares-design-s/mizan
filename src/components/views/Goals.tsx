@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Data } from '@/lib/useData';
 import type { Goal } from '@/lib/db';
 import { addGoal, addWish, deleteGoal, deleteWish, depositToGoal, resolveWish } from '@/lib/actions';
-import { fmt, parseAmount, todayISO } from '@/lib/money';
+import { fmt, parseAmount, periodsUntil, todayISO } from '@/lib/money';
 import { Bar, Button, Card, Empty, Field, Icon, inputCls, Money, Sheet } from '../ui';
 import { toast } from '../Toast';
 import { ask } from '../Confirm';
@@ -35,18 +35,14 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
           const saved = data.goalSaved(g);
           const left = Math.max(0, g.target - saved);
           const pct = Math.min(100, Math.round((saved / g.target) * 100));
-          let monthly: number | null = null;
-          if (g.deadline && left > 0) {
-            const now = new Date(); const d = new Date(g.deadline);
-            const months = Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth());
-            monthly = Math.ceil(left / months / 100) * 100;
-          }
+          let perPeriod: number | null = null;
+          if (g.deadline && left > 0) perPeriod = Math.ceil(left / periodsUntil(g.deadline, data.period) / 100) * 100;
           return (
             <Card key={g.id} title={g.name} action={<button type="button" aria-label={`حذف ${g.name}`} onClick={async () => { if (await ask('تحذف الهدف ده؟ الفلوس اللي حوشتها له هترجع لجرة الادخار.', 'احذف')) { await deleteGoal(g.id!); toast('اتحذف الهدف'); } }} className="size-9 rounded-lg text-mute hover:text-danger hover:bg-raise flex items-center justify-center cursor-pointer"><Icon name="trash" size={16} /></button>}>
               <div className="flex items-baseline justify-between"><Money p={saved} className="text-3xl font-bold" /><span className="text-mute">من <span className="num">{fmt(g.target)}</span></span></div>
               <Bar value={saved} max={g.target} color="#34D399" />
               <div className="text-sm text-mute">
-                {left === 0 ? <span className="text-accent font-semibold">وصلت للهدف ✓</span> : <>{pct}% · باقي <span className="num text-ink">{fmt(left)}</span>{monthly && <> · محتاج <span className="num text-ink">{fmt(monthly)}</span> في الشهر عشان توصل في ميعادك</>}</>}
+                {left === 0 ? <span className="text-accent font-semibold">وصلت للهدف ✓</span> : <>{pct}% · باقي <span className="num text-ink">{fmt(left)}</span>{perPeriod && <> · محتاج <span className="num text-ink">{fmt(perPeriod)}</span> {data.period.type === 'month' ? 'في الشهر' : 'في الأسبوع'} عشان توصل في ميعادك</>}</>}
               </div>
               {left > 0 && <Button variant="soft" onClick={() => setDeposit(g)} disabled={savingsAvail <= 0}>حوّش للهدف ده</Button>}
             </Card>

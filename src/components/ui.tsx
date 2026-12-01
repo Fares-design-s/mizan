@@ -27,6 +27,10 @@ const paths: Record<string, string> = {
   phone: 'M7 2h10v20H7zM11 18h2',
   chevronL: 'M15 18l-6-6 6-6',
   chevronR: 'M9 18l6-6-6-6',
+  cloud: 'M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z',
+  cloudOff: 'M3 3l18 18M8.5 8.6A4.5 4.5 0 0 0 7 18h9.5M20.4 15.6A4 4 0 0 0 17.5 10a6 6 0 0 0-7.8-4.4',
+  refresh: 'M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
 };
 
 export function Icon({ name, size = 20, className = '', stroke = 2 }: { name: keyof typeof paths | string; size?: number; className?: string; stroke?: number }) {

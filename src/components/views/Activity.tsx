@@ -2,21 +2,21 @@
 import { useMemo, useState } from 'react';
 import type { Data } from '@/lib/useData';
 import type { Priority } from '@/lib/db';
-import { fmt, monthKey, PRIORITIES } from '@/lib/money';
+import { fmt, PRIORITIES } from '@/lib/money';
 import { Card, Chips, Empty, Icon, inputCls } from '../ui';
 import { ActivityRow } from '../ActivityRow';
 import type { QuickAddInit } from '../QuickAdd';
-import { MonthPicker } from '../MonthPicker';
+import { PeriodPicker } from '../MonthPicker';
 
 export function Activity({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit) => void }) {
-  const [month, setMonth] = useState(data.currentMonth);
+  const [month, setMonth] = useState(data.currentPeriod);
   const [type, setType] = useState<'all' | 'expense' | 'income' | 'transfer'>('all');
   const [bucket, setBucket] = useState<string>('all');
   const [prio, setPrio] = useState<0 | Priority>(0);
   const [q, setQ] = useState('');
 
   const rows = useMemo(() => data.activity.filter((r) => {
-    if (monthKey(r.date) !== month) return false;
+    if (data.pk(r.date) !== month) return false;
     if (type !== 'all' && r.kind !== type) return false;
     if (bucket !== 'all' && (r.kind !== 'expense' || r.item.bucketId !== bucket)) return false;
     if (prio && (r.kind !== 'expense' || r.item.priority !== prio)) return false;
@@ -28,13 +28,13 @@ export function Activity({ data, openAdd }: { data: Data; openAdd: (i: QuickAddI
     return true;
   }), [data, month, type, bucket, prio, q]);
 
-  const ms = data.monthStats(month);
+  const ms = data.periodStats(month);
 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">العمليات</h1>
-        <MonthPicker value={month} onChange={setMonth} />
+        <PeriodPicker value={month} onChange={setMonth} period={data.period} />
       </header>
       <div className="grid grid-cols-3 gap-3">
         <Stat label="دخل" value={ms.income} color="#34D399" />

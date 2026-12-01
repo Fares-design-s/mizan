@@ -2,17 +2,18 @@
 import { useState } from 'react';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import type { Data } from '@/lib/useData';
-import { fmt, monthName, PRIORITIES, shiftMonth } from '@/lib/money';
+import { fmt, periodLabel, PRIORITIES, shiftPeriod } from '@/lib/money';
 import { Bar, Card, Dot, Empty, Money } from '../ui';
-import { MonthPicker } from '../MonthPicker';
+import { PeriodPicker } from '../MonthPicker';
 import { MonthsChart } from '../MonthsChart';
 
 const PALETTE = ['#6C9BFF', '#34D399', '#F5B84A', '#C084FC', '#F87171', '#22D3EE', '#FB923C', '#A3E635', '#F472B6', '#94A3B8'];
 
 export function Reports({ data }: { data: Data }) {
-  const [month, setMonth] = useState(data.currentMonth);
-  const s = data.monthStats(month);
-  const p = data.monthStats(shiftMonth(month, -1));
+  const P = data.period;
+  const [month, setMonth] = useState(data.currentPeriod);
+  const s = data.periodStats(month);
+  const p = data.periodStats(shiftPeriod(month, -1, P));
   const saveRate = s.income ? Math.round(((s.income - s.spent) / s.income) * 100) : null;
   const pie = s.byCategory.map((c, i) => ({ name: c.category?.name ?? 'محذوف', value: c.amount / 100, color: PALETTE[i % PALETTE.length] }));
   const prevByCat = new Map(p.byCategory.map((c) => [c.category?.id, c.amount]));
@@ -24,7 +25,7 @@ export function Reports({ data }: { data: Data }) {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">التقارير</h1>
-        <MonthPicker value={month} onChange={setMonth} />
+        <PeriodPicker value={month} onChange={setMonth} period={P} />
       </header>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -36,12 +37,12 @@ export function Reports({ data }: { data: Data }) {
         ].map((k) => <div key={k.l} className="rounded-3xl bg-panel border border-line p-4 flex flex-col gap-1.5"><span className="text-sm text-mute">{k.l}</span>{k.v}</div>)}
       </div>
 
-      <Card title="آخر 12 شهر">
-        <MonthsChart data={data} months={12} />
+      <Card title={P.type === 'month' ? 'آخر 12 شهر' : 'آخر 12 أسبوع'}>
+        <MonthsChart data={data} count={12} />
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card title={`المصروف حسب التصنيف · ${monthName(month)}`}>
+        <Card title={`المصروف حسب التصنيف · ${periodLabel(month, P)}`}>
           {pie.length === 0 ? <Empty title="مفيش مصروفات الشهر ده" /> : (
             <div className="flex flex-col sm:flex-row items-center gap-5">
               <div dir="ltr" className="size-48 shrink-0">
@@ -86,8 +87,8 @@ export function Reports({ data }: { data: Data }) {
           ))}
         </Card>
 
-        <Card title={`أكبر تغيير عن ${monthName(shiftMonth(month, -1))}`}>
-          {changes.length === 0 || p.spent === 0 ? <Empty title="مفيش بيانات كفاية للمقارنة" text="المقارنة بتظهر لما يبقى عندك مصروفات في الشهر اللي فات." /> : changes.map((c) => (
+        <Card title={`أكبر تغيير عن ${P.type === 'month' ? periodLabel(shiftPeriod(month, -1, P), P) : 'الأسبوع اللي فات'}`}>
+          {changes.length === 0 || p.spent === 0 ? <Empty title="مفيش بيانات كفاية للمقارنة" text={`المقارنة بتظهر لما يبقى عندك مصروفات في ${P.type === 'month' ? 'الشهر' : 'الأسبوع'} اللي فات.`} /> : changes.map((c) => (
             <div key={c.name} className="flex items-center justify-between text-sm py-1">
               <span>{c.name}</span>
               <span className={`num font-semibold ${c.diff > 0 ? 'text-danger' : 'text-accent'}`}>{c.diff > 0 ? '▲ ' : '▼ '}{fmt(Math.abs(c.diff))}</span>

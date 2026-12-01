@@ -1,5 +1,6 @@
-import { db, TABLES, type Bucket, type Category, type Expense, type Income, type Priority, type Wallet, type WalletType } from './db';
-import { allocate, todayISO } from './money';
+import { db, live, SYNCED, uid, type Bucket, type Category, type Expense, type Income, type Priority, type Wallet, type WalletType } from './db';
+import { allocate, type Period, todayISO } from './money';
+import { convertBackup } from './migrate';
 
 export type PresetId = 'thirds' | '503020' | '702010';
 
@@ -17,138 +18,160 @@ export function presetBuckets(p: { needs: number; savings: number; wants: number
   ];
 }
 
-const DEFAULT_CATEGORIES: Omit<Category, 'id'>[] = [
-  { name: 'إيجار', bucketId: 'needs', priority: 1 },
-  { name: 'أكل وبقالة', bucketId: 'needs', priority: 1 },
-  { name: 'فواتير ونت', bucketId: 'needs', priority: 1 },
-  { name: 'مواصلات', bucketId: 'needs', priority: 1 },
-  { name: 'علاج', bucketId: 'needs', priority: 1 },
-  { name: 'أقساط', bucketId: 'needs', priority: 1 },
-  { name: 'خروجات', bucketId: 'wants', priority: 3 },
-  { name: 'توصيل أكل', bucketId: 'wants', priority: 3 },
-  { name: 'لبس', bucketId: 'wants', priority: 2 },
-  { name: 'اشتراكات', bucketId: 'wants', priority: 3 },
-  { name: 'هدايا', bucketId: 'wants', priority: 2 },
-  { name: 'تعليم', bucketId: 'wants', priority: 2 },
-  { name: 'ترفيه وتسوق', bucketId: 'wants', priority: 4 },
-  { name: 'استثمار', bucketId: 'savings', priority: 2 },
-  { name: 'طوارئ', bucketId: 'savings', priority: 1 },
-];
+/** Fixed ids so two devices that set up separately don't end up with duplicate categories. */
+const DEFAULT_CATEGORIES: Category[] = [
+  ['rent', 'إيجار', 'needs', 1], ['food', 'أكل وبقالة', 'needs', 1], ['bills', 'فواتير ونت', 'needs', 1],
+  ['transport', 'مواصلات', 'needs', 1], ['health', 'علاج', 'needs', 1], ['installments', 'أقساط', 'needs', 1],
+  ['outings', 'خروجات', 'wants', 3], ['delivery', 'توصيل أكل', 'wants', 3], ['clothes', 'لبس', 'wants', 2],
+  ['subs', 'اشتراكات', 'wants', 3], ['gifts', 'هدايا', 'wants', 2], ['education', 'تعليم', 'wants', 2],
+  ['shopping', 'ترفيه وتسوق', 'wants', 4], ['invest', 'استثمار', 'savings', 2], ['emergency', 'طوارئ', 'savings', 1],
+].map(([id, name, bucketId, priority], i) => ({ id: 'cat-' + id, name, bucketId, priority, createdAt: i } as Category));
+
+/* ---------- settings ---------- */
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const s = await db.settings.get(key);
   return (s?.value as T) ?? fallback;
 }
-export const setSetting = (key: string, value: unknown) => db.settings.put({ key, value });
+export async function setSetting(key: string, value: unknown) {
+  if (await db.settings.get(key)) await db.settings.update(key, { value });
+  else await db.settings.add({ key, value });
+}
+/** Device-only values. */
+export const setMeta = (key: string, value: unknown) => db.meta.put({ key, value });
+export const getMeta = async <T,>(key: string, fallback: T): Promise<T> => ((await db.meta.get(key))?.value as T) ?? fallback;
+
+/* ---------- onboarding ---------- */
 
 export async function finishOnboarding(opts: {
   wallets: { name: string; type: WalletType; opening: number }[];
   split: { needs: number; savings: number; wants: number };
   presetId: PresetId | 'custom';
   splitOpening: boolean;
+  period: Period;
 }) {
   await db.transaction('rw', db.tables, async () => {
-    await db.buckets.bulkPut(presetBuckets(opts.split));
-    if ((await db.categories.count()) === 0) await db.categories.bulkAdd(DEFAULT_CATEGORIES as Category[]);
-    for (const w of opts.wallets) {
-      const id = await db.wallets.add({ name: w.name, type: w.type, opening: opts.splitOpening ? 0 : w.opening });
+    for (const b of presetBuckets(opts.split)) await upsert('buckets', b);
+    for (const c of DEFAULT_CATEGORIES) if (!(await db.categories.get(c.id))) await db.categories.add({ ...c });
+    for (const [i, w] of opts.wallets.entries()) {
+      const id = uid();
+      await db.wallets.add({ id, name: w.name, type: w.type, opening: opts.splitOpening ? 0 : w.opening, createdAt: Date.now() + i });
       if (opts.splitOpening && w.opening > 0) {
         await addIncomeRaw({ amount: w.opening, source: 'رصيد البداية', walletId: id, date: todayISO(), kind: 'opening' });
       }
     }
     await setSetting('preset', opts.presetId);
+    await setSetting('period', opts.period);
     await setSetting('onboarded', true);
   });
 }
 
+async function upsert(tbl: 'buckets', row: Bucket) {
+  const cur = await db.table(tbl).get(row.id);
+  if (cur) await db.table(tbl).update(row.id, { ...row, deleted: 0 });
+  else await db.table(tbl).add(row);
+}
+
+/* ---------- income & expenses ---------- */
+
 async function addIncomeRaw(i: Omit<Income, 'id' | 'createdAt'>) {
-  const buckets = await db.buckets.orderBy('order').toArray();
-  const id = await db.incomes.add({ ...i, createdAt: Date.now() });
+  const buckets = live(await db.buckets.orderBy('order').toArray());
+  const id = uid();
+  await db.incomes.add({ ...i, id, createdAt: Date.now() });
   const parts = allocate(i.amount, buckets);
-  await db.allocations.bulkAdd(parts.map((p) => ({ incomeId: id, bucketId: p.bucketId, amount: p.amount, date: i.date })));
+  await db.allocations.bulkAdd(parts.map((p) => ({ id: uid(), incomeId: id, bucketId: p.bucketId, amount: p.amount, date: i.date })));
   return { id, parts };
 }
 
-export async function saveIncome(i: Omit<Income, 'id' | 'createdAt' | 'kind'>, editId?: number) {
+async function removeIncomeRaw(id: string) {
+  await db.incomes.update(id, { deleted: 1 });
+  await db.allocations.where('incomeId').equals(id).modify({ deleted: 1 });
+}
+
+export async function saveIncome(i: Omit<Income, 'id' | 'createdAt' | 'kind'>, editId?: string) {
   return db.transaction('rw', db.incomes, db.allocations, db.buckets, async () => {
-    if (editId) {
-      await db.incomes.delete(editId);
-      await db.allocations.where('incomeId').equals(editId).delete();
-    }
+    if (editId) await removeIncomeRaw(editId);
     return addIncomeRaw({ ...i, kind: 'normal' });
   });
 }
 
+export const deleteIncome = (id: string) => db.transaction('rw', db.incomes, db.allocations, () => removeIncomeRaw(id));
+
 export async function saveExpense(
   e: Omit<Expense, 'id' | 'createdAt'>,
-  editId?: number,
+  editId?: string,
   cover?: { fromBucket: string; amount: number; kind: 'cover' | 'loan' },
 ) {
   await db.transaction('rw', db.expenses, db.moves, async () => {
     if (editId) await db.expenses.update(editId, e);
-    else await db.expenses.add({ ...e, createdAt: Date.now() });
+    else await db.expenses.add({ ...e, id: uid(), createdAt: Date.now() });
     if (cover && cover.amount > 0) {
-      await db.moves.add({ fromBucket: cover.fromBucket, toBucket: e.bucketId, amount: cover.amount, date: e.date, kind: cover.kind, createdAt: Date.now() });
+      await db.moves.add({ id: uid(), fromBucket: cover.fromBucket, toBucket: e.bucketId, amount: cover.amount, date: e.date, kind: cover.kind, createdAt: Date.now() });
     }
   });
 }
 
-export const deleteExpense = (id: number) => db.expenses.delete(id);
-export const deleteIncome = (id: number) =>
-  db.transaction('rw', db.incomes, db.allocations, async () => {
-    await db.incomes.delete(id);
-    await db.allocations.where('incomeId').equals(id).delete();
-  });
-export const deleteTransfer = (id: number) => db.transfers.delete(id);
+export const deleteExpense = (id: string) => db.expenses.update(id, { deleted: 1 });
+export const deleteTransfer = (id: string) => db.transfers.update(id, { deleted: 1 });
 
-export const saveTransfer = (fromWallet: number, toWallet: number, amount: number, fee: number, date: string, note?: string) =>
-  db.transfers.add({ fromWallet, toWallet, amount, fee, date, note, createdAt: Date.now() });
+export const saveTransfer = (fromWallet: string, toWallet: string, amount: number, fee: number, date: string, note?: string) =>
+  db.transfers.add({ id: uid(), fromWallet, toWallet, amount, fee, date, note, createdAt: Date.now() });
 
 export const moveBetweenBuckets = (fromBucket: string, toBucket: string, amount: number, kind: 'repay' | 'sweep' | 'cover') =>
-  db.moves.add({ fromBucket, toBucket, amount, date: todayISO(), kind, createdAt: Date.now() });
+  db.moves.add({ id: uid(), fromBucket, toBucket, amount, date: todayISO(), kind, createdAt: Date.now() });
 
-export const addGoal = (name: string, target: number, deadline?: string) => db.goals.add({ name, target, deadline, createdAt: Date.now() });
-export const depositToGoal = (goalId: number, amount: number) => db.deposits.add({ goalId, amount, date: todayISO(), createdAt: Date.now() });
-export const deleteGoal = (id: number) =>
+/* ---------- goals & wishlist ---------- */
+
+export const addGoal = (name: string, target: number, deadline?: string) => db.goals.add({ id: uid(), name, target, deadline, createdAt: Date.now() });
+export const depositToGoal = (goalId: string, amount: number) => db.deposits.add({ id: uid(), goalId, amount, date: todayISO(), createdAt: Date.now() });
+export const deleteGoal = (id: string) =>
   db.transaction('rw', db.goals, db.deposits, async () => {
-    await db.goals.delete(id);
-    await db.deposits.where('goalId').equals(id).delete();
+    await db.goals.update(id, { deleted: 1 });
+    await db.deposits.where('goalId').equals(id).modify({ deleted: 1 });
   });
 
 export const COOL_MS = 48 * 3600 * 1000;
-export const addWish = (name: string, price: number, categoryId?: number) =>
-  db.wishes.add({ name, price, categoryId, addedAt: Date.now(), coolUntil: Date.now() + COOL_MS, status: 'waiting' });
-export const resolveWish = (id: number, status: 'bought' | 'cancelled') => db.wishes.update(id, { status, resolvedAt: Date.now() });
-export const deleteWish = (id: number) => db.wishes.delete(id);
+export const addWish = (name: string, price: number, categoryId?: string) =>
+  db.wishes.add({ id: uid(), name, price, categoryId, addedAt: Date.now(), coolUntil: Date.now() + COOL_MS, status: 'waiting' });
+export const resolveWish = (id: string, status: 'bought' | 'cancelled') => db.wishes.update(id, { status, resolvedAt: Date.now() });
+export const deleteWish = (id: string) => db.wishes.update(id, { deleted: 1 });
 
-export const saveWallet = (w: Wallet) => (w.id ? db.wallets.put(w) : db.wallets.add(w));
+/* ---------- wallets & categories ---------- */
+
+export async function saveWallet(w: Omit<Wallet, 'id'> & { id?: string }) {
+  const { id, updatedAt: _u, _dirty: _d, ...rest } = w;
+  if (id) await db.wallets.update(id, rest);
+  else await db.wallets.add({ ...rest, id: uid(), createdAt: Date.now() });
+}
+
+export async function saveCategory(c: Omit<Category, 'id'> & { id?: string }) {
+  const { id, updatedAt: _u, _dirty: _d, ...rest } = c;
+  if (id) await db.categories.update(id, rest);
+  else await db.categories.add({ ...rest, id: uid(), createdAt: Date.now() });
+}
 
 /**
  * Fix a wallet whose balance in the app doesn't match reality. The difference is
  * applied to the wallet's starting balance. If the starting balance was split across
  * the buckets, it is re-split at the corrected amount.
  */
-export async function correctWalletBalance(walletId: number, target: number, current: number) {
+export async function correctWalletBalance(walletId: string, target: number, current: number) {
   const diff = target - current;
   if (!diff) return;
   await db.transaction('rw', db.wallets, db.incomes, db.allocations, db.buckets, async () => {
     const w = await db.wallets.get(walletId);
     if (!w) return;
-    const opening = (await db.incomes.where('walletId').equals(walletId).toArray()).filter((i) => i.kind === 'opening');
+    const opening = live(await db.incomes.where('walletId').equals(walletId).toArray()).filter((i) => i.kind === 'opening');
     if (opening.length === 0) {
       await db.wallets.update(walletId, { opening: w.opening + diff });
       return;
     }
     const total = opening.reduce((s, i) => s + i.amount, 0) + diff;
-    for (const i of opening) {
-      await db.incomes.delete(i.id!);
-      await db.allocations.where('incomeId').equals(i.id!).delete();
-    }
+    for (const i of opening) await removeIncomeRaw(i.id);
     if (total > 0) await addIncomeRaw({ amount: total, source: 'رصيد البداية', walletId, date: opening[0].date, kind: 'opening' });
     else if (total < 0) await db.wallets.update(walletId, { opening: w.opening + total });
   });
 }
-export const saveCategory = (c: Category) => (c.id ? db.categories.put(c) : db.categories.add(c));
 
 export async function updateSplit(split: { needs: number; savings: number; wants: number }, presetId: PresetId | 'custom') {
   await db.transaction('rw', db.buckets, db.settings, async () => {
@@ -159,26 +182,36 @@ export async function updateSplit(split: { needs: number; savings: number; wants
   });
 }
 
+/* ---------- backup ---------- */
+
 export async function exportBackup() {
   const data: Record<string, unknown[]> = {};
-  for (const t of TABLES) data[t] = await db.table(t).toArray();
-  return JSON.stringify({ app: 'mizan', version: 1, exportedAt: new Date().toISOString(), data });
+  for (const t of SYNCED) data[t] = live(await db.table(t).toArray()).map(({ _dirty, updatedAt, deleted, ...r }) => r);
+  return JSON.stringify({ app: 'mizan', version: 2, exportedAt: new Date().toISOString(), data });
 }
 
+/** Replaces everything on this device with the backup. Restored rows sync as new changes. */
 export async function importBackup(json: string) {
   let parsed;
   try { parsed = JSON.parse(json); } catch { throw new Error('الملف ده مش نسخة احتياطية من ميزان'); }
   if (parsed?.app !== 'mizan' || !parsed.data) throw new Error('الملف ده مش نسخة احتياطية من ميزان');
+  const data = convertBackup(parsed);
   await db.transaction('rw', db.tables, async () => {
-    for (const t of TABLES) {
-      await db.table(t).clear();
-      const rows = parsed.data[t];
-      if (Array.isArray(rows) && rows.length) await db.table(t).bulkAdd(rows);
+    for (const t of SYNCED) {
+      const table = db.table(t);
+      await table.toCollection().modify({ deleted: 1 });
+      const rows = data[t] ?? [];
+      for (const r of rows) {
+        const key = t === 'settings' ? (r as { key: string }).key : (r as { id: string }).id;
+        if (await table.get(key)) await table.update(key, { ...r, deleted: 0 });
+        else await table.add({ ...r });
+      }
     }
   });
 }
 
-export async function resetAll() {
+/** Wipes this device only. Data in the account (if signed in) is untouched. */
+export async function resetDevice() {
   await db.transaction('rw', db.tables, async () => {
     for (const t of db.tables) await t.clear();
   });

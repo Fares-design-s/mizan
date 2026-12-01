@@ -1,6 +1,6 @@
 'use client';
 import type { Data } from '@/lib/useData';
-import { daysLeftInMonth, fmt, monthName, PRIORITIES, pctChange } from '@/lib/money';
+import { daysLeftInPeriod, fmt, monthName, periodLabel, PRIORITIES, pctChange, unitWord } from '@/lib/money';
 import { Bar, Button, Card, Dot, Empty, Icon, Money } from '../ui';
 import { ActivityRow } from '../ActivityRow';
 import type { QuickAddInit } from '../QuickAdd';
@@ -8,28 +8,35 @@ import { MonthsChart } from '../MonthsChart';
 import type { View } from '../AppShell';
 
 export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: QuickAddInit) => void; go: (v: View) => void }) {
-  const m = data.thisMonth;
-  const prev = data.prevMonth;
-  const left = daysLeftInMonth();
+  const m = data.thisPeriod;
+  const prev = data.prevPeriod;
+  const P = data.period;
+  const weekly = P.type === 'week';
+  const unit = unitWord(P); // الشهر / الأسبوع
+  const left = daysLeftInPeriod(P);
   const incCh = pctChange(m.income, prev.income);
   const spCh = pctChange(m.spent, prev.spent);
   const spentPct = m.income ? Math.round((m.spent / m.income) * 100) : 0;
   const q4Pct = m.spent ? Math.round(((m.byPriority.find((x) => x.p === 4)?.amount ?? 0) / m.spent) * 100) : 0;
   const maxCat = m.byCategory[0]?.amount ?? 0;
+  const name = weekly ? 'الأسبوع' : monthName(data.currentPeriod);
+  const first = weekly ? 'أول أسبوع' : 'أول شهر';
+  const leftText = left === 0 ? `آخر يوم في ${unit}` : left === 1 ? `باقي يوم على آخر ${unit}` : left === 2 ? `باقي يومين على آخر ${unit}` : `باقي ${left} ${left <= 10 ? 'أيام' : 'يوم'} على آخر ${unit}`;
 
   const kpis = [
     { label: 'الرصيد الكلي', value: data.totalBalance, sub: `في ${data.activeWallets.length} محافظ`, good: undefined as boolean | undefined },
-    { label: `دخل ${monthName(data.currentMonth)}`, value: m.income, sub: incCh === null ? 'أول شهر' : `${incCh >= 0 ? '+' : ''}${incCh}% عن الشهر اللي فات`, good: incCh === null ? undefined : incCh >= 0 },
-    { label: `مصروف ${monthName(data.currentMonth)}`, value: m.spent, sub: spCh === null ? 'أول شهر' : spCh <= 0 ? `${Math.abs(spCh)}% أقل من الشهر اللي فات` : `${spCh}% أكتر من الشهر اللي فات`, good: spCh === null ? undefined : spCh <= 0 },
-    { label: 'متبقي الشهر', value: m.income - m.spent, sub: left === 0 ? 'آخر يوم في الشهر' : left === 1 ? 'باقي يوم على آخر الشهر' : left === 2 ? 'باقي يومين على آخر الشهر' : `باقي ${left} يوم على آخر الشهر`, good: undefined },
+    { label: `دخل ${name}`, value: m.income, sub: incCh === null ? first : `\u2066${incCh >= 0 ? '+' : '−'}${Math.abs(incCh)}%\u2069 عن ${unit} اللي فات`, good: incCh === null ? undefined : incCh >= 0 },
+    { label: `مصروف ${name}`, value: m.spent, sub: spCh === null ? first : spCh <= 0 ? `${Math.abs(spCh)}% أقل من ${unit} اللي فات` : `${spCh}% أكتر من ${unit} اللي فات`, good: spCh === null ? undefined : spCh <= 0 },
+    { label: `متبقي ${unit}`, value: m.income - m.spent, sub: leftText, good: undefined },
   ];
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
       <header className="flex flex-wrap gap-4 items-center justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl md:text-[28px] font-bold">أهلاً بيك، ده ملخص {monthName(data.currentMonth)}</h1>
-          <p className="text-mute">{m.income ? `صارف ${spentPct}% من دخلك الشهر ده` : 'سجّل أول دخل للشهر عشان يتقسم على الجرار'}</p>
+          <h1 className="text-2xl md:text-[28px] font-bold">أهلاً بيك، ده ملخص {weekly ? 'الأسبوع' : monthName(data.currentPeriod)}</h1>
+          {weekly && <p className="text-soft text-sm">{periodLabel(data.currentPeriod, P)}</p>}
+          <p className="text-mute">{m.income ? `صارف ${spentPct}% من دخلك ${unit} ده` : `سجّل أول دخل ${unit} ده عشان يتقسم على الجرار`}</p>
         </div>
         <div className="hidden md:flex gap-3">
           <Button onClick={() => openAdd({ mode: 'expense' })}><Icon name="plus" size={18} />سجّل مصروف</Button>
@@ -37,7 +44,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
         </div>
       </header>
 
-      <section aria-label="أرقام الشهر" className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      <section aria-label="أرقام الفترة" className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {kpis.map((k) => (
           <div key={k.label} className="rounded-3xl bg-panel border border-line p-4 md:p-5 flex flex-col gap-1.5">
             <div className="text-sm text-mute">{k.label}</div>
@@ -80,7 +87,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
         <Card title="فلوسك جاية منين ورايحة فين">
-          {m.income === 0 && m.spent === 0 ? <Empty title="لسه مفيش حركة الشهر ده" text="أول ما تسجل دخل أو مصروف هتلاقي التفاصيل هنا." /> : (
+          {m.income === 0 && m.spent === 0 ? <Empty title={`لسه مفيش حركة ${unit} ده`} text="أول ما تسجل دخل أو مصروف هتلاقي التفاصيل هنا." /> : (
             <>
               <div className="flex flex-col gap-2.5">
                 <div className="text-[13px] text-mute">جاية منين · <span className="num">{fmt(m.income)}</span></div>
@@ -93,12 +100,12 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
                       </div>
                     ))}
                   </div>
-                ) : <div className="text-sm text-mute">مفيش دخل متسجل الشهر ده</div>}
+                ) : <div className="text-sm text-mute">مفيش دخل متسجل {unit} ده</div>}
               </div>
               <div className="flex flex-col gap-2.5">
                 <div className="text-[13px] text-mute">رايحة فين · <span className="num">{fmt(m.spent)}</span></div>
                 {m.byCategory.slice(0, 7).map((c) => (
-                  <div key={c.category?.id ?? 'x'} className="grid grid-cols-[96px_minmax(0,1fr)_76px] items-center gap-3 text-sm">
+                  <div key={c.id} className="grid grid-cols-[96px_minmax(0,1fr)_76px] items-center gap-3 text-sm">
                     <span className="truncate">{c.category?.name ?? 'تصنيف محذوف'}</span>
                     <Bar value={c.amount} max={maxCat} color={data.bucketById.get(c.category?.bucketId ?? '')?.color ?? '#7C8AA0'} />
                     <span className="num text-left text-soft">{fmt(c.amount)}</span>
@@ -129,7 +136,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
-        <Card title="الدخل والمصروف · آخر 6 شهور" action={
+        <Card title={weekly ? 'الدخل والمصروف · آخر 8 أسابيع' : 'الدخل والمصروف · آخر 6 شهور'} action={
           <div className="flex gap-4 text-[13px] text-mute">
             <span className="inline-flex items-center gap-1.5"><Dot color="#34D399" />دخل</span>
             <span className="inline-flex items-center gap-1.5"><Dot color="#7C8AA0" />مصروف</span>

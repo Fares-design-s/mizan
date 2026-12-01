@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { Data } from '@/lib/useData';
 import { moveBetweenBuckets } from '@/lib/actions';
-import { fmt, monthName, parseAmount } from '@/lib/money';
+import { fmt, parseAmount, periodLabel } from '@/lib/money';
 import { Bar, Button, Card, Dot, Field, inputCls, Money, Sheet } from '../ui';
 import { toast } from '../Toast';
 import type { View } from '../AppShell';
@@ -11,7 +11,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
   const savings = data.buckets.find((b) => b.isSavings);
   const [sweep, setSweep] = useState<string | null>(null);
   const [repay, setRepay] = useState(false);
-  const m = data.thisMonth;
+  const m = data.thisPeriod;
 
   return (
     <div className="flex flex-col gap-5">
@@ -42,7 +42,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
             <Card key={b.id} title={<span className="inline-flex items-center gap-2.5"><Dot color={b.color} size={12} />{b.name}</span>} action={<span className="num text-sm text-mute px-2.5 py-0.5 rounded-full border border-line2">{b.percent}%</span>}>
               <div className="flex items-baseline gap-2"><span className="text-sm text-mute">متاح دلوقتي</span><Money p={s.available} className={`text-3xl font-bold ${s.available < 0 ? 'text-danger' : ''}`} /></div>
               <div className="rounded-2xl bg-panel2 border border-line p-4 flex flex-col gap-2.5">
-                <div className="text-sm text-mute">{monthName(data.currentMonth)}</div>
+                <div className="text-sm text-mute">{periodLabel(data.currentPeriod, data.period)}</div>
                 <Bar value={mb.spent} max={mb.allocated} color={b.color} />
                 <div className="flex justify-between text-sm">
                   <span className="text-mute">{b.isSavings ? 'اتحوّش للأهداف' : 'اتصرف'} <span className="num text-ink">{fmt(mb.spent)}</span></span>
@@ -57,9 +57,9 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
               </dl>
               {cats.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <div className="text-sm text-mute">أكتر تصنيفات الشهر</div>
+                  <div className="text-sm text-mute">أكتر تصنيفات {data.period.type === 'month' ? 'الشهر' : 'الأسبوع'}</div>
                   {cats.slice(0, 5).map((c) => (
-                    <div key={c.category!.id} className="flex justify-between text-sm"><span>{c.category!.name}</span><span className="num text-soft">{fmt(c.amount)}</span></div>
+                    <div key={c.id} className="flex justify-between text-sm"><span>{c.category!.name}</span><span className="num text-soft">{fmt(c.amount)}</span></div>
                   ))}
                 </div>
               )}
