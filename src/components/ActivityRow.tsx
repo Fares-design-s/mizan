@@ -33,11 +33,11 @@ export function ActivityRow({ row, data, onEdit }: { row: Data['activity'][numbe
     const i = row.item;
     const opening = i.kind === 'opening';
     return (
-      <button type="button" disabled={opening} onClick={() => onEdit({ mode: 'income', edit: i })} className="w-full text-right flex items-center gap-3 py-3 px-1 border-b border-raise hover:bg-panel2 rounded-lg cursor-pointer disabled:cursor-default">
+      <button type="button" onClick={() => onEdit({ mode: 'income', edit: i })} className="w-full text-right flex items-center gap-3 py-3 px-1 border-b border-raise hover:bg-panel2 rounded-lg cursor-pointer">
         <span className="size-10 rounded-xl flex items-center justify-center shrink-0 bg-accent/15 text-accent"><Icon name="arrowIn" size={18} /></span>
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="font-semibold truncate">{i.source}{i.note ? `: ${i.note}` : ''}</span>
-          <span className="text-xs text-mute">{opening ? 'رصيد البداية' : 'اتقسم على الجرار'} · {data.walletById.get(i.walletId)?.name}</span>
+          <span className="text-xs text-mute">{opening ? 'رصيد البداية · اضغط للتعديل أو الحذف' : 'اتقسم على الجرار'} · {data.walletById.get(i.walletId)?.name}</span>
         </span>
         <span className="flex flex-col items-end gap-0.5 shrink-0">
           <span className="num font-semibold text-accent">+{fmt(i.amount)}</span>
