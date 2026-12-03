@@ -15,7 +15,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
   const m = data.thisPeriod;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="stagger flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">الجرار</h1>
@@ -25,7 +25,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
       </header>
 
       {data.loans > 0 && savings && (
-        <div className="rounded-3xl border border-[#3F2226] bg-[#231416] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-3xl border border-[#4D2620] bg-[#241411] p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-semibold">عليك سلفة من جرة الادخار</div>
             <div className="text-sm text-mute mt-1">المتبقي <span className="num text-ink font-semibold">{fmt(data.loans)}</span> ج.م لازم يرجع للادخار</div>

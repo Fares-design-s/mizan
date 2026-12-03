@@ -31,13 +31,13 @@ export function Activity({ data, openAdd }: { data: Data; openAdd: (i: QuickAddI
   const ms = data.periodStats(month);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="stagger flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">العمليات</h1>
         <PeriodPicker value={month} onChange={setMonth} period={data.period} />
       </header>
       <div className="grid grid-cols-3 gap-3">
-        <Stat label="دخل" value={ms.income} color="#34D399" />
+        <Stat label="دخل" value={ms.income} color="#F4BE38" />
         <Stat label="مصروف" value={ms.spent} />
         <Stat label="الفرق" value={ms.income - ms.spent} />
       </div>
@@ -64,7 +64,7 @@ function Stat({ label, value, color }: { label: string; value: number; color?: s
   return (
     <div className="rounded-2xl bg-panel border border-line p-3.5 flex flex-col gap-1">
       <span className="text-xs text-mute">{label}</span>
-      <span className="num text-lg md:text-xl font-bold" style={{ color: value < 0 ? '#F87171' : color }}>{fmt(value)}</span>
+      <span className="num text-lg md:text-xl font-bold" style={{ color: value < 0 ? '#F2735E' : color }}>{fmt(value)}</span>
     </div>
   );
 }

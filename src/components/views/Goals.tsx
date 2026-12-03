@@ -21,7 +21,7 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
   const done = data.wishes.filter((w) => w.status !== 'waiting').sort((a, b) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="stagger flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">الأهداف والرغبات</h1>
@@ -41,7 +41,7 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
           return (
             <Card key={g.id} title={g.name} action={<button type="button" aria-label={`حذف ${g.name}`} onClick={async () => { if (await ask('تحذف الهدف ده؟ الفلوس اللي حوشتها له هترجع لجرة الادخار.', 'احذف')) { await deleteGoal(g.id!); toast('اتحذف الهدف'); } }} className="size-9 rounded-lg text-mute hover:text-danger hover:bg-raise flex items-center justify-center cursor-pointer"><Icon name="trash" size={16} /></button>}>
               <div className="flex items-baseline justify-between"><Money p={saved} className="text-3xl font-bold" /><span className="text-mute">من <span className="num">{fmt(g.target)}</span></span></div>
-              <Bar value={saved} max={g.target} color="#34D399" />
+              <Bar value={saved} max={g.target} color="#94BA2E" />
               <div className="text-sm text-mute">
                 {left === 0 ? <span className="text-accent font-semibold inline-flex items-center gap-1.5"><Icon name="trophy" size={16} />وصلت للهدف</span> : <>{pct}% · باقي <span className="num text-ink">{fmt(left)}</span>{perPeriod && <> · محتاج <span className="num text-ink">{fmt(perPeriod)}</span> {data.period.type === 'month' ? 'في الشهر' : 'في الأسبوع'} عشان توصل في ميعادك</>}</>}
               </div>
@@ -60,11 +60,11 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
           const ready = ms <= 0;
           const hrs = Math.ceil(ms / 3600000);
           return (
-            <div key={w.id} className="rounded-2xl bg-[#1F1719] border border-[#3A2326] p-4 flex flex-col gap-3">
+            <div key={w.id} className="rounded-2xl bg-[#211612] border border-[#43261F] p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                   <span className="font-semibold">{w.name}</span>
-                  <span className="text-xs text-[#F3A1A1] inline-flex items-center gap-1"><Icon name="clock" size={14} />{ready ? 'خلصت فترة التفكير. لسه عايزها؟' : `باقي ${hrs} ساعة`}</span>
+                  <span className="text-xs text-[#F5A897] inline-flex items-center gap-1"><Icon name="clock" size={14} />{ready ? 'خلصت فترة التفكير. لسه عايزها؟' : `باقي ${hrs} ساعة`}</span>
                 </div>
                 <span className="num font-semibold">{fmt(w.price)}</span>
               </div>

@@ -16,7 +16,7 @@ export function JarAlerts({ data, go }: { data: Data; go: (v: View) => void }) {
         const empty = level === 'empty';
         return (
           <button type="button" key={bucket.id} onClick={() => go('buckets')}
-            className={`text-right flex items-center gap-3 rounded-2xl border px-4 py-3 cursor-pointer ${empty ? 'border-[#4A2428] bg-[#231416]' : 'border-[#3D311A] bg-[#221C10]'}`}>
+            className={`text-right flex items-center gap-3 rounded-2xl border px-4 py-3 cursor-pointer ${empty ? 'border-[#4D2620] bg-[#241411]' : 'border-[#4A3B17] bg-[#231D0E]'}`}>
             <span className={`size-9 rounded-xl flex items-center justify-center shrink-0 ${empty ? 'bg-danger/15 text-danger' : 'bg-wants/15 text-wants'}`}><Icon name="alert" size={18} /></span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="font-semibold text-[15px]">{empty ? `جرة ${bucket.name} خلصت` : `جرة ${bucket.name} قربت تخلص`}</span>
@@ -55,7 +55,7 @@ export function StreakCard({ data }: { data: Data }) {
     <section aria-label="عداد الالتزام" className="rounded-3xl bg-panel border border-line p-4 md:p-5 flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className={`size-11 rounded-2xl flex items-center justify-center ${lit ? 'bg-[#2B1A0E] text-[#FB923C]' : 'bg-raise text-mute'}`}><Icon name="flame" size={24} /></span>
+          <span className={`size-11 rounded-2xl flex items-center justify-center ${lit ? 'bg-[#2B1E0C] text-[#F6A53C]' : 'bg-raise text-mute'}`}><Icon name="flame" size={24} /></span>
           <div className="flex flex-col">
             <span className="text-sm text-mute">عداد الالتزام</span>
             <span className="flex items-baseline gap-1.5"><span className="num text-3xl font-bold">{s.current}</span><span className="text-soft">{s.current === 1 ? 'يوم' : s.current === 2 ? 'يومين' : s.current >= 3 && s.current <= 10 ? 'أيام' : 'يوم'}</span></span>
@@ -71,7 +71,7 @@ export function StreakCard({ data }: { data: Data }) {
           const day = new Date(d.date + 'T12:00:00').getDay();
           return (
             <div key={d.date} className="flex flex-col items-center gap-1" title={d.mark === 'slip' ? 'اشتريت حاجة اندفاعية' : d.mark === 'ok' ? 'يوم ملتزم' : ''}>
-              <span className={`h-2 w-full rounded-full ${d.mark === 'ok' ? 'bg-[#FB923C]' : d.mark === 'slip' ? 'bg-danger/70' : 'bg-line'}`} />
+              <span className={`h-2 w-full rounded-full ${d.mark === 'ok' ? 'bg-[#F6A53C]' : d.mark === 'slip' ? 'bg-danger/70' : 'bg-line'}`} />
               <span className="text-[11px] text-mute">{DAY_LETTER[day]}</span>
             </div>
           );
@@ -106,8 +106,8 @@ export function PaceCard({ data }: { data: Data }) {
       {p.hasHistory || p.before > 0 ? (
         <>
           <div className="flex flex-col gap-2 text-[13px]">
-            <div className="grid grid-cols-[88px_minmax(0,1fr)_72px] items-center gap-2.5"><span className="text-mute">{unit} ده</span><Bar value={p.now} max={max} color={worse ? '#F87171' : '#34D399'} height={8} /><span className="num text-left">{fmt(p.now)}</span></div>
-            <div className="grid grid-cols-[88px_minmax(0,1fr)_72px] items-center gap-2.5"><span className="text-mute">اللي فات</span><Bar value={p.before} max={max} color="#7C8AA0" height={8} /><span className="num text-left text-soft">{fmt(p.before)}</span></div>
+            <div className="grid grid-cols-[88px_minmax(0,1fr)_72px] items-center gap-2.5"><span className="text-mute">{unit} ده</span><Bar value={p.now} max={max} color={worse ? '#F2735E' : '#F4BE38'} height={8} /><span className="num text-left">{fmt(p.now)}</span></div>
+            <div className="grid grid-cols-[88px_minmax(0,1fr)_72px] items-center gap-2.5"><span className="text-mute">اللي فات</span><Bar value={p.before} max={max} color="#8A8F74" height={8} /><span className="num text-left text-soft">{fmt(p.before)}</span></div>
           </div>
           <p className="text-[13px] text-soft">
             {p.day === 0 ? `ده أول يوم في ${unit}، والمقارنة بأول يوم في ${unit} اللي فات.` : `المقارنة لحد نفس اليوم من ${unit} اللي فات.`}

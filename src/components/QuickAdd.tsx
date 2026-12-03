@@ -39,7 +39,7 @@ function AmountInput({ value, onChange, autoFocus }: { value: string; onChange: 
   return (
     <div className="flex items-baseline gap-2 border-b border-line2 focus-within:border-accent pb-2">
       <input aria-label="المبلغ" inputMode="decimal" autoFocus={autoFocus} placeholder="0" value={value} onChange={(e) => onChange(e.target.value)}
-        className="num w-full bg-transparent text-4xl font-bold text-right focus:outline-none placeholder:text-[#3A4657]" />
+        className="num w-full bg-transparent text-4xl font-bold text-right focus:outline-none placeholder:text-[#3A4230]" />
       <span className="text-mute">ج.م</span>
     </div>
   );
@@ -104,6 +104,7 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
       : cover === 'loan' && savings ? { fromBucket: savings.id, amount: shortage, kind: 'loan' as const } : undefined;
     const row = { amount: p, categoryId: catId, bucketId, walletId, priority, date, note: note.trim() || undefined };
     await saveExpense(!e && pre?.fromWish ? { ...row, fromWish: pre.fromWish } : row, e?.id, c);
+    if (!e) window.dispatchEvent(new CustomEvent('mizan-jar', { detail: { kind: 'out', bucketId } }));
     toast(e ? 'اتعدلت العملية' : `اتسجل مصروف ${fmt(p)} ج.م`);
     onDone();
   };
@@ -128,8 +129,8 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
             return (
               <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setPriority(k)}
                 className="min-h-14 rounded-2xl border px-3 py-2 text-right cursor-pointer transition"
-                style={{ background: on ? q.bg : 'transparent', borderColor: on ? q.color : '#2A3545' }}>
-                <div className="text-sm font-semibold" style={{ color: on ? q.color : '#C9D3DF' }}>{q.name}</div>
+                style={{ background: on ? q.bg : 'transparent', borderColor: on ? q.color : '#323D25' }}>
+                <div className="text-sm font-semibold" style={{ color: on ? q.color : '#D9D8C0' }}>{q.name}</div>
                 <div className="text-xs text-mute">{q.action}</div>
               </button>
             );
@@ -147,7 +148,7 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
       </div>
 
       {shortage > 0 && (
-        <div className="rounded-2xl border border-[#3D311A] bg-[#221C10] p-4 flex flex-col gap-3">
+        <div className="rounded-2xl border border-[#4A3B17] bg-[#231D0E] p-4 flex flex-col gap-3">
           <div className="text-sm"><b>جرة {bucket?.name}</b> فيها <span className="num">{fmt(Math.max(0, available))}</span> بس، والناقص <b className="num">{fmt(shortage)}</b> ج.م. تعمل إيه؟</div>
           <div className="flex flex-col gap-2">
             {canWants && <Button variant={cover === 'wants' ? 'soft' : 'ghost'} onClick={() => setCover('wants')} className={cover === 'wants' ? 'ring-1 ring-wants' : ''}>اسحب الفرق من جرة الرغبات</Button>}
@@ -163,9 +164,9 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
       )}
 
       {priority === 4 && !e && !pre?.fromWish && p > 0 && (
-        <div className="rounded-2xl border border-[#3F2226] bg-[#231416] p-4 flex flex-col gap-3">
+        <div className="rounded-2xl border border-[#4D2620] bg-[#241411] p-4 flex flex-col gap-3">
           <div className="text-sm">الحاجة دي <b style={{ color: PRIORITIES[4].color }}>لا مهمة ولا ضرورية</b>. استنى 48 ساعة، ولو لسه عايزها اشتريها.</div>
-          {run >= 2 && <div className="text-sm inline-flex items-start gap-2 text-[#FDBA74]"><Icon name="flame" size={17} className="shrink-0 mt-0.5" />لو اشتريتها دلوقتي، عداد الالتزام ({daysText(run)}) هيرجع لصفر.</div>}
+          {run >= 2 && <div className="text-sm inline-flex items-start gap-2 text-[#F8C477]"><Icon name="flame" size={17} className="shrink-0 mt-0.5" />لو اشتريتها دلوقتي، عداد الالتزام ({daysText(run)}) هيرجع لصفر.</div>}
           <Button variant="soft" onClick={toWishlist}><Icon name="clock" size={18} />حطها في قائمة الرغبات</Button>
         </div>
       )}

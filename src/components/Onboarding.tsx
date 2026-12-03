@@ -93,7 +93,7 @@ export function Onboarding() {
             </div>
             {total > 0 && (
               <label className="flex items-start gap-3 rounded-2xl bg-panel border border-line p-4 cursor-pointer">
-                <input type="checkbox" checked={splitOpening} onChange={(e) => setSplitOpening(e.target.checked)} className="mt-1 size-5 accent-[#34D399]" />
+                <input type="checkbox" checked={splitOpening} onChange={(e) => setSplitOpening(e.target.checked)} className="mt-1 size-5 accent-[#F4BE38]" />
                 <span className="text-sm"><b>قسّم رصيدي الحالي (<span className="num">{fmt(total)}</span> ج.م) على الجرار كمان</b><br /><span className="text-mute">لو شلتها، الجرار هتبدأ من صفر وتتملي من الدخل الجاي بس.</span></span>
               </label>
             )}
@@ -132,7 +132,7 @@ export function Onboarding() {
                     className={`text-right rounded-2xl border p-4 flex flex-col gap-3 cursor-pointer transition ${preset === k ? 'border-accent bg-accent/5' : 'border-line2 hover:bg-raise'}`}>
                     <div className="flex justify-between items-center"><span className="font-semibold">{p.name}</span>{k === 'thirds' && <span className="text-xs text-accent">مقترح</span>}</div>
                     <div className="text-sm text-mute">{p.desc}</div>
-                    <div className="flex h-2 rounded-full overflow-hidden gap-0.5"><div style={{ flex: p.needs, background: '#6C9BFF' }} /><div style={{ flex: p.savings, background: '#34D399' }} /><div style={{ flex: p.wants, background: '#F5B84A' }} /></div>
+                    <div className="flex h-2 rounded-full overflow-hidden gap-0.5"><div style={{ flex: p.needs, background: '#EDDA5E' }} /><div style={{ flex: p.savings, background: '#94BA2E' }} /><div style={{ flex: p.wants, background: '#F39A3D' }} /></div>
                     <div className="flex justify-between text-xs text-mute"><span>أساسيات <span className="num">{p.needs}%</span></span><span>ادخار <span className="num">{p.savings}%</span></span><span>حياة <span className="num">{p.wants}%</span></span></div>
                   </button>
                 );

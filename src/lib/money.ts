@@ -33,10 +33,10 @@ export function allocate(amount: number, buckets: Bucket[]) {
 }
 
 export const PRIORITIES: Record<Priority, { name: string; short: string; action: string; color: string; bg: string; border: string }> = {
-  1: { name: 'مهم وضروري', short: 'مهم وضروري', action: 'اصرف فورًا', color: '#4ADE80', bg: '#12201A', border: '#1F3A2B' },
-  2: { name: 'مهم ومش ضروري', short: 'مهم مش ضروري', action: 'خطط له', color: '#7FA8FF', bg: '#121A2A', border: '#1F2D47' },
-  3: { name: 'ضروري ومش مهم', short: 'ضروري مش مهم', action: 'قلّله', color: '#F5B84A', bg: '#221C10', border: '#3D311A' },
-  4: { name: 'لا مهم ولا ضروري', short: 'لا ده ولا ده', action: 'استنى 48 ساعة', color: '#F87171', bg: '#231416', border: '#3F2226' },
+  1: { name: 'مهم وضروري', short: 'مهم وضروري', action: 'اصرف فورًا', color: '#A9CC45', bg: '#171F0E', border: '#2C3A17' },
+  2: { name: 'مهم ومش ضروري', short: 'مهم مش ضروري', action: 'خطط له', color: '#EDDA5E', bg: '#1F1E10', border: '#3D3A1A' },
+  3: { name: 'ضروري ومش مهم', short: 'ضروري مش مهم', action: 'قلّله', color: '#F39A3D', bg: '#231D0E', border: '#4A3B17' },
+  4: { name: 'لا مهم ولا ضروري', short: 'لا ده ولا ده', action: 'استنى 48 ساعة', color: '#F2735E', bg: '#241411', border: '#4D2620' },
 };
 
 export const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];

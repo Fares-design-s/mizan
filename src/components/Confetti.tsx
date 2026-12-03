@@ -6,7 +6,7 @@ export function celebrate() {
   window.dispatchEvent(new Event('mizan-confetti'));
 }
 
-const COLORS = ['#34D399', '#6C9BFF', '#F5B84A', '#F472B6', '#E8EEF5', '#A78BFA'];
+const COLORS = ['#F4BE38', '#EDDA5E', '#F39A3D', '#F8E3A0', '#F5F2E3', '#94BA2E'];
 const DURATION = 2400;
 
 type Piece = { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; c: string; round: boolean };

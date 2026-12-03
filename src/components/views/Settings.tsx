@@ -4,7 +4,8 @@ import type { Data } from '@/lib/useData';
 import type { Category, Priority, Wallet, WalletType } from '@/lib/db';
 import { correctWalletBalance, exportBackup, hashPin, importBackup, PRESETS, resetDevice, saveCategory, saveWallet, setMeta, setSetting, updateSplit, type PresetId } from '@/lib/actions';
 import { DAYS, fmt, parseAmount, PRIORITIES, todayISO, type Period } from '@/lib/money';
-import { Button, Card, Chips, Dot, Field, Icon, inputCls, Sheet } from '../ui';
+import { Button, Card, Chips, Dot, Field, Icon, inputCls, Sheet, Switch } from '../ui';
+import { setCalm } from '@/lib/motion';
 import { toast } from '../Toast';
 import { ask } from '../Confirm';
 import { SyncCard } from '../Account';
@@ -22,11 +23,12 @@ const WTYPES: { value: WalletType; label: string }[] = [
 export function Settings({ data }: { data: Data }) {
   const sync = useSync();
   return (
-    <div className="flex flex-col gap-5">
+    <div className="stagger flex flex-col gap-5">
       <h1 className="text-2xl font-bold">الإعدادات</h1>
       <SyncCard />
       <InstallCard />
       <SoundCard data={data} />
+      <MotionCard data={data} />
       <PeriodCard data={data} />
       <SplitCard data={data} />
       <WalletsCard data={data} />
@@ -83,10 +85,7 @@ function SoundCard({ data }: { data: Data }) {
             <span className="text-xs text-mute">للضغطات والحفظ والدخل والتنبيهات · للجهاز ده بس</span>
           </div>
         </div>
-        <button type="button" role="switch" aria-checked={on} aria-label="الأصوات" onClick={toggle}
-          className={`relative shrink-0 w-14 h-8 rounded-full transition cursor-pointer ${on ? 'bg-accent' : 'bg-line2'}`}>
-          <span className={`absolute top-1 right-1 size-6 rounded-full bg-white shadow transition-transform ${on ? '-translate-x-6' : ''}`} />
-        </button>
+        <Switch on={on} onChange={toggle} label="الأصوات" />
       </div>
       {on && (
         <div className="flex flex-wrap items-center gap-2">
@@ -95,6 +94,26 @@ function SoundCard({ data }: { data: Data }) {
         </div>
       )}
       <p className="text-xs text-mute">على الآيفون الأصوات مش بتشتغل لما الموبايل يكون على الصامت.</p>
+    </Card>
+  );
+}
+
+function MotionCard({ data }: { data: Data }) {
+  const on = !data.device.calmMotion;
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    <Card title="الحركة والتأثيرات">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className={`size-10 rounded-xl flex items-center justify-center ${on ? 'bg-accent/15 text-accent' : 'bg-raise text-mute'}`}><Icon name="motion" size={20} /></span>
+          <div className="flex flex-col">
+            <span className="font-semibold">{on ? 'التأثيرات شغالة' : 'وضع هادي'}</span>
+            <span className="text-xs text-mute">الخلفية المتحركة، والجرار المتعلقة، وتأثيرات الماوس · للجهاز ده بس</span>
+          </div>
+        </div>
+        <Switch on={on} label="الحركة والتأثيرات" onChange={async () => { setCalm(on); await setMeta('calmMotion', on); }} />
+      </div>
+      <p className="text-xs text-mute">{reduced ? 'جهازك مضبوط على تقليل الحركة، فالتطبيق هيفضل هادي.' : 'لو الموبايل تقيل أو بتحب الهدوء، اقفلها. كل حاجة هتفضل شغالة بس من غير حركة.'}</p>
     </Card>
   );
 }
@@ -170,7 +189,7 @@ function SplitCard({ data }: { data: Data }) {
         </div>
       )}
       <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5">
-        <div style={{ flex: split.needs, background: '#6C9BFF' }} /><div style={{ flex: split.savings, background: '#34D399' }} /><div style={{ flex: split.wants, background: '#F5B84A' }} />
+        <div style={{ flex: split.needs, background: '#EDDA5E' }} /><div style={{ flex: split.savings, background: '#94BA2E' }} /><div style={{ flex: split.wants, background: '#F39A3D' }} />
       </div>
       {changed && <Button variant="primary" disabled={!valid} onClick={async () => { await updateSplit(split, mode); toast('اتغير نظام التقسيم'); }}>احفظ النظام الجديد</Button>}
     </Card>

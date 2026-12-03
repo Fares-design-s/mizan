@@ -5,9 +5,10 @@ import type { Data } from '@/lib/useData';
 import { fmt, periodLabel, PRIORITIES, shiftPeriod } from '@/lib/money';
 import { Bar, Card, Dot, Empty, Icon, Money } from '../ui';
 import { PeriodPicker } from '../MonthPicker';
+import { CHART } from '@/lib/theme';
 import { MonthsChart } from '../MonthsChart';
 
-const PALETTE = ['#6C9BFF', '#34D399', '#F5B84A', '#C084FC', '#F87171', '#22D3EE', '#FB923C', '#A3E635', '#F472B6', '#94A3B8'];
+const PALETTE = CHART;
 
 export function Reports({ data }: { data: Data }) {
   const P = data.period;
@@ -22,7 +23,7 @@ export function Reports({ data }: { data: Data }) {
     .map((c) => ({ ...c, diff: c.now - c.before })).filter((c) => c.diff !== 0).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).slice(0, 5);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="stagger flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">التقارير</h1>
         <PeriodPicker value={month} onChange={setMonth} period={P} />
@@ -50,7 +51,7 @@ export function Reports({ data }: { data: Data }) {
                     <Pie data={pie} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="100%" paddingAngle={2} stroke="none">
                       {pie.map((d) => <Cell key={d.name} fill={d.color} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: '#131922', border: '1px solid #2A3545', borderRadius: 12 }} itemStyle={{ color: '#E8EEF5' }} formatter={(v) => fmt(Math.round(Number(v) * 100)) + ' ج.م'} />
+                    <Tooltip contentStyle={{ background: '#151A10', border: '1px solid #323D25', borderRadius: 12 }} itemStyle={{ color: '#F5F2E3' }} formatter={(v) => fmt(Math.round(Number(v) * 100)) + ' ج.م'} />
                   </PieChart>
               </div>
               <div className="flex-1 w-full flex flex-col gap-2">

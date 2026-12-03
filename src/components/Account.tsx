@@ -83,11 +83,11 @@ function ago(ts: number | null) {
 }
 
 export const STATUS: Record<string, { text: string; color: string; icon: string }> = {
-  idle: { text: 'متزامن', color: '#34D399', icon: 'cloud' },
-  syncing: { text: 'بيزامن…', color: '#9AA8B8', icon: 'refresh' },
-  offline: { text: 'مفيش نت، هيزامن لما يرجع', color: '#F5B84A', icon: 'cloudOff' },
-  error: { text: 'المزامنة وقفت', color: '#F87171', icon: 'cloudOff' },
-  'needs-choice': { text: 'محتاج قرار منك', color: '#F5B84A', icon: 'cloud' },
+  idle: { text: 'متزامن', color: '#F4BE38', icon: 'cloud' },
+  syncing: { text: 'بيزامن…', color: '#A5A88C', icon: 'refresh' },
+  offline: { text: 'مفيش نت، هيزامن لما يرجع', color: '#F39A3D', icon: 'cloudOff' },
+  error: { text: 'المزامنة وقفت', color: '#F2735E', icon: 'cloudOff' },
+  'needs-choice': { text: 'محتاج قرار منك', color: '#F39A3D', icon: 'cloud' },
 };
 
 export function SyncCard() {

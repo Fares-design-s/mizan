@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db, live, type Bucket, type Category, type Expense, type Goal, type Income, type Priority, type Transfer, type Wallet, type Wish } from './db';
 import { currentPeriod, DEFAULT_PERIOD, periodKey, shiftPeriod, type Period } from './money';
+import { JAR_COLOR } from './theme';
 
 const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + x.amount, 0);
 
@@ -15,7 +16,7 @@ export function useData() {
     ]);
     const byAge = <T extends { createdAt?: number; name: string }>(xs: T[]) => xs.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0) || a.name.localeCompare(b.name, 'ar'));
     return {
-      wallets: byAge(live(wallets)), buckets: live(buckets), incomes: live(incomes), allocations: live(allocations), expenses: live(expenses),
+      wallets: byAge(live(wallets)), buckets: live(buckets).map((b) => ({ ...b, color: JAR_COLOR[b.id] ?? b.color })), incomes: live(incomes), allocations: live(allocations), expenses: live(expenses),
       categories: byAge(live(categories)), transfers: live(transfers), moves: live(moves), goals: live(goals), deposits: live(deposits),
       wishes: live(wishes), settings: live(settings), meta,
     };

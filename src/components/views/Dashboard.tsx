@@ -8,6 +8,7 @@ import { MonthsChart } from '../MonthsChart';
 import type { View } from '../AppShell';
 import { JarAlerts, JarBadge, PaceCard, StreakCard } from '../Insights';
 import { pace, pctText } from '@/lib/insights';
+import { HangingJars } from '../HangingJars';
 
 export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: QuickAddInit) => void; go: (v: View) => void }) {
   const m = data.thisPeriod;
@@ -27,23 +28,26 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
   const first = weekly ? 'أول أسبوع' : 'أول شهر';
   const leftText = left === 0 ? `آخر يوم في ${unit}` : left === 1 ? `باقي يوم على آخر ${unit}` : left === 2 ? `باقي يومين على آخر ${unit}` : `باقي ${left} ${left <= 10 ? 'أيام' : 'يوم'} على آخر ${unit}`;
 
+  const h = new Date().getHours();
+  const greet = h >= 5 && h < 12 ? { text: 'صباح الفل', icon: 'sunrise' } : h >= 12 && h < 17 ? { text: 'يومك سعيد', icon: 'sun' } : { text: 'مساء الفل', icon: 'moon' };
+
   // What's really left to spend: money sitting in the needs and wants jars, whenever it came in.
   const spendable = data.buckets.filter((b) => !b.isSavings).reduce((t, b) => t + data.bucketStats(b).available, 0);
 
   const kpis = [
-    { label: 'الرصيد الكلي', value: data.totalBalance, sub: walletsText(data.activeWallets.length), good: undefined as boolean | undefined },
-    { label: `دخل ${name}`, value: m.income, sub: incCh === null ? first : `\u2066${incCh >= 0 ? '+' : '−'}${Math.abs(incCh)}%\u2069 عن ${unit} اللي فات`, good: incCh === null ? undefined : incCh >= 0 },
-    { label: `مصروف ${name}`, value: m.spent, sub: spCh === null ? (pc.hasHistory ? `مفيش مصروف وقتها ${unit} اللي فات` : first) : spCh <= 0 ? `${pctText(Math.abs(spCh))} أقل من نفس الوقت ${unit} اللي فات` : `${pctText(spCh)} أكتر من نفس الوقت ${unit} اللي فات`, good: spCh === null ? undefined : spCh <= 0 },
-    { label: 'متاح للصرف', value: spendable, sub: `في الأساسيات والرغبات · ${leftText}`, good: spendable < 0 ? false : undefined },
+    { icon: 'wallet', label: 'الرصيد الكلي', value: data.totalBalance, sub: walletsText(data.activeWallets.length), good: undefined as boolean | undefined },
+    { icon: 'arrowIn', label: `دخل ${name}`, value: m.income, sub: incCh === null ? first : `\u2066${incCh >= 0 ? '+' : '−'}${Math.abs(incCh)}%\u2069 عن ${unit} اللي فات`, good: incCh === null ? undefined : incCh >= 0 },
+    { icon: 'arrowOut', label: `مصروف ${name}`, value: m.spent, sub: spCh === null ? (pc.hasHistory ? `مفيش مصروف وقتها ${unit} اللي فات` : first) : spCh <= 0 ? `${pctText(Math.abs(spCh))} أقل من نفس الوقت ${unit} اللي فات` : `${pctText(spCh)} أكتر من نفس الوقت ${unit} اللي فات`, good: spCh === null ? undefined : spCh <= 0 },
+    { icon: 'piggy', label: 'متاح للصرف', value: spendable, sub: `في الأساسيات والرغبات · ${leftText}`, good: spendable < 0 ? false : undefined },
   ];
 
   return (
-    <div className="flex flex-col gap-5 md:gap-6">
+    <div className="stagger flex flex-col gap-5 md:gap-6">
       <header className="flex flex-wrap gap-4 items-center justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl md:text-[28px] font-bold">أهلاً بيك، ده ملخص {weekly ? 'الأسبوع' : monthName(data.currentPeriod)}</h1>
+          <h1 className="text-2xl md:text-[28px] font-bold flex items-center gap-2.5"><span className="float text-accent"><Icon name={greet.icon} size={26} /></span>{greet.text}، ده ملخص {weekly ? 'الأسبوع' : monthName(data.currentPeriod)}</h1>
           {weekly && <p className="text-soft text-sm">{periodLabel(data.currentPeriod, P)}</p>}
-          <p className="text-mute">{m.income ? `صارف ${spentPct}% من دخلك ${unit} ده` : `سجّل أول دخل ${unit} ده عشان يتقسم على الجرار`}</p>
+          <p className="text-mute">{m.income ? `صارف ${pctText(spentPct)} من دخلك ${unit} ده` : `سجّل أول دخل ${unit} ده عشان يتقسم على الجرار`}</p>
         </div>
         <div className="hidden md:flex gap-3">
           <Button onClick={() => openAdd({ mode: 'expense' })}><Icon name="plus" size={18} />سجّل مصروف</Button>
@@ -53,10 +57,25 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
 
       <JarAlerts data={data} go={go} />
 
+      <Card className="overflow-hidden" title={<span className="inline-flex items-center gap-2.5"><Icon name="jars" size={22} className="text-accent" />جرارك</span>} action={data.lastIncome && (
+        <div className="hidden sm:flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-full bg-raise text-[13px] text-soft">
+          <span>آخر دخل اتقسم: {data.lastIncome.source} <span className="num">{fmt(data.lastIncome.amount)}</span> ←</span>
+          {data.buckets.map((b, i) => (
+            <span key={b.id} className="inline-flex gap-2">{i > 0 && <span>·</span>}<span className="num" style={{ color: b.color }}>{fmt(data.lastIncomeSplit.find((a) => a.bucketId === b.id)?.amount ?? 0)}</span></span>
+          ))}
+        </div>
+      )}>
+        <HangingJars data={data} />
+        <div className="flex flex-wrap items-center justify-between gap-2 -mb-1">
+          <span className="text-xs text-mute inline-flex items-center gap-1.5"><Icon name="sparkles" size={14} className="text-accent" /><span className="[@media(hover:hover)]:hidden">المس أي جرة وشوفها بتتمرجح</span><span className="hidden [@media(hover:hover)]:inline">عدّي بالماوس على أي جرة أو اضغط عليها</span></span>
+          <button type="button" onClick={() => go('buckets')} className="text-sm text-mute hover:text-accent inline-flex items-center gap-1 cursor-pointer">تفاصيل الجرار<Icon name="chevronL" size={16} /></button>
+        </div>
+      </Card>
+
       <section aria-label="أرقام الفترة" className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {kpis.map((k) => (
-          <div key={k.label} className="rounded-3xl bg-panel border border-line p-4 md:p-5 flex flex-col gap-1.5">
-            <div className="text-sm text-mute">{k.label}</div>
+          <div key={k.label} data-glow data-tilt className="rounded-3xl surface border border-line p-4 md:p-5 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2"><span className="text-sm text-mute">{k.label}</span><span className="size-8 rounded-xl bg-accent/10 text-accent flex items-center justify-center"><Icon name={k.icon} size={16} /></span></div>
             <Money p={k.value} className="text-2xl md:text-3xl font-bold" />
             <div className={`text-xs md:text-[13px] ${k.good === true ? 'text-accent' : k.good === false ? 'text-danger' : 'text-mute'}`}>{k.sub}</div>
           </div>
@@ -68,36 +87,6 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
         <PaceCard data={data} />
       </div>
 
-      <Card title="الجرار" action={data.lastIncome && (
-        <div className="flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-full bg-raise text-[13px] text-soft">
-          <span>آخر دخل اتقسم: {data.lastIncome.source} <span className="num">{fmt(data.lastIncome.amount)}</span> ←</span>
-          {data.buckets.map((b, i) => (
-            <span key={b.id} className="inline-flex gap-2">{i > 0 && <span>·</span>}<span className="num" style={{ color: b.color }}>{fmt(data.lastIncomeSplit.find((a) => a.bucketId === b.id)?.amount ?? 0)}</span></span>
-          ))}
-        </div>
-      )}>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-          {data.buckets.map((b) => {
-            const s = data.bucketStats(b);
-            const used = s.spent + s.toGoals;
-            const total = s.allocated + s.movedIn - s.movedOut;
-            return (
-              <button type="button" key={b.id} onClick={() => go('buckets')} className="text-right rounded-2xl bg-panel2 border border-line p-4 md:p-5 flex flex-col gap-3 hover:border-line2 cursor-pointer">
-                <div className="flex justify-between items-center">
-                  <span className="inline-flex items-center gap-2.5 font-semibold"><Dot color={b.color} size={12} />{b.name}</span>
-                  <span className="flex items-center gap-1.5"><JarBadge data={data} bucket={b} /><span className="num text-[13px] text-mute px-2.5 py-0.5 rounded-full border border-line2">{b.percent}%</span></span>
-                </div>
-                <div className="flex items-baseline gap-1.5"><span className="text-[13px] text-mute">متاح</span><Money p={s.available} className={`text-2xl font-bold ${s.available < 0 ? 'text-danger' : ''}`} /></div>
-                <Bar value={used} max={total} color={b.color} />
-                <div className="flex justify-between text-[13px] text-mute">
-                  <span>{b.isSavings ? 'اتحول للأهداف' : 'اتصرف'} <span className="num text-ink">{fmt(b.isSavings ? s.toGoals + s.spent : s.spent)}</span></span>
-                  <span>من <span className="num">{fmt(total)}</span></span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
         <Card title="فلوسك جاية منين ورايحة فين">
@@ -109,7 +98,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
                   <div className="flex h-9 rounded-xl overflow-hidden gap-[3px]">
                     {m.bySource.map((s, i) => (
                       <div key={s.source} title={`${s.source}: ${fmt(s.amount)}`} className="flex items-center px-3 text-[13px] font-semibold text-bg min-w-0 overflow-hidden whitespace-nowrap"
-                        style={{ flex: s.amount, background: ['#34D399', '#8BE9C1', '#BDF4DC', '#E0FAEE'][i % 4] }}>
+                        style={{ flex: s.amount, background: ['#F4BE38', '#F7D06A', '#F9DE94', '#FBEBC0'][i % 4] }}>
                         {s.source} · <span className="num">{fmt(s.amount)}</span>
                       </div>
                     ))}
@@ -121,7 +110,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
                 {m.byCategory.slice(0, 7).map((c) => (
                   <div key={c.id} className="grid grid-cols-[96px_minmax(0,1fr)_76px] items-center gap-3 text-sm">
                     <span className="truncate">{c.category?.name ?? 'تصنيف محذوف'}</span>
-                    <Bar value={c.amount} max={maxCat} color={data.bucketById.get(c.category?.bucketId ?? '')?.color ?? '#7C8AA0'} />
+                    <Bar value={c.amount} max={maxCat} color={data.bucketById.get(c.category?.bucketId ?? '')?.color ?? '#8A8F74'} />
                     <span className="num text-left text-soft">{fmt(c.amount)}</span>
                   </div>
                 ))}
@@ -152,8 +141,8 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
         <Card title={weekly ? 'الدخل والمصروف · آخر 8 أسابيع' : 'الدخل والمصروف · آخر 6 شهور'} action={
           <div className="flex gap-4 text-[13px] text-mute">
-            <span className="inline-flex items-center gap-1.5"><Dot color="#34D399" />دخل</span>
-            <span className="inline-flex items-center gap-1.5"><Dot color="#7C8AA0" />مصروف</span>
+            <span className="inline-flex items-center gap-1.5"><Dot color="#F4BE38" />دخل</span>
+            <span className="inline-flex items-center gap-1.5"><Dot color="#8A8F74" />مصروف</span>
           </div>}>
           <MonthsChart data={data} />
         </Card>
@@ -165,7 +154,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
             return (
               <div key={g.id} className="flex flex-col gap-2">
                 <div className="flex justify-between"><span className="font-semibold">{g.name}</span><span className="num text-soft">{fmt(saved)} / {fmt(g.target)}</span></div>
-                <Bar value={saved} max={g.target} color="#34D399" height={8} />
+                <Bar value={saved} max={g.target} color="#94BA2E" height={8} />
                 <div className="text-xs text-mute">{pct}%</div>
               </div>
             );
@@ -177,8 +166,8 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
             {data.waitingWishes.slice(0, 3).map((w) => {
               const hrs = Math.max(0, Math.ceil((w.coolUntil - Date.now()) / 3600000));
               return (
-                <button type="button" key={w.id} onClick={() => go('goals')} className="text-right flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[#1F1719] border border-[#3A2326] cursor-pointer">
-                  <span className="flex flex-col gap-0.5"><span className="font-semibold">{w.name}</span><span className="text-xs text-[#F3A1A1]">{hrs > 0 ? `باقي ${hrs} ساعة على فترة التفكير` : 'خلصت فترة التفكير. لسه عايزها؟'}</span></span>
+                <button type="button" key={w.id} onClick={() => go('goals')} className="text-right flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[#211612] border border-[#43261F] cursor-pointer">
+                  <span className="flex flex-col gap-0.5"><span className="font-semibold">{w.name}</span><span className="text-xs text-[#F5A897]">{hrs > 0 ? `باقي ${hrs} ساعة على فترة التفكير` : 'خلصت فترة التفكير. لسه عايزها؟'}</span></span>
                   <span className="num">{fmt(w.price)}</span>
                 </button>
               );

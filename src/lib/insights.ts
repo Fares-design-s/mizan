@@ -37,12 +37,16 @@ export function jarUsage(data: Data, b: Bucket) {
   const swept = sum(data.moves.filter((m) => m.fromBucket === b.id && m.kind === 'sweep' && data.pk(m.date) === cp));
   const cap = available + spent + swept;
   const usage = cap > 0 ? spent / cap : spent > 0 ? 1 : 0;
+  // How full the jar looks: what's left out of what this period had (savings: out of all it ever got).
+  const s = data.bucketStats(b);
+  const total = s.allocated + s.movedIn - s.movedOut;
+  const fill = Math.max(0, Math.min(1, b.isSavings ? (total > 0 ? available / total : 0) : cap > 0 ? available / cap : 0));
   let level: JarLevel = 'ok';
   if (!b.isSavings) {
     if (available < 0 || (available === 0 && spent > 0 && swept === 0)) level = 'empty';
     else if (spent > 0 && usage >= 0.8) level = 'warn';
   }
-  return { usage, level, available, spent };
+  return { usage, level, available, spent, fill };
 }
 
 export function jarAlerts(data: Data) {

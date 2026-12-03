@@ -12,9 +12,9 @@ export const PRESETS: Record<PresetId, { name: string; desc: string; needs: numb
 
 export function presetBuckets(p: { needs: number; savings: number; wants: number }): Bucket[] {
   return [
-    { id: 'needs', name: 'الأساسيات', percent: p.needs, color: '#6C9BFF', order: 0 },
-    { id: 'savings', name: 'الادخار والاستثمار', percent: p.savings, color: '#34D399', order: 1, isSavings: true },
-    { id: 'wants', name: 'الحياة والرغبات', percent: p.wants, color: '#F5B84A', order: 2 },
+    { id: 'needs', name: 'الأساسيات', percent: p.needs, color: '#EDDA5E', order: 0 },
+    { id: 'savings', name: 'الادخار والاستثمار', percent: p.savings, color: '#94BA2E', order: 1, isSavings: true },
+    { id: 'wants', name: 'الحياة والرغبات', percent: p.wants, color: '#F39A3D', order: 2 },
   ];
 }
 
