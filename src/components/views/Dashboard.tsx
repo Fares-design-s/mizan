@@ -6,6 +6,8 @@ import { ActivityRow } from '../ActivityRow';
 import type { QuickAddInit } from '../QuickAdd';
 import { MonthsChart } from '../MonthsChart';
 import type { View } from '../AppShell';
+import { JarAlerts, JarBadge, PaceCard, StreakCard } from '../Insights';
+import { pace, pctText } from '@/lib/insights';
 
 export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: QuickAddInit) => void; go: (v: View) => void }) {
   const m = data.thisPeriod;
@@ -15,7 +17,9 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
   const unit = unitWord(P); // الشهر / الأسبوع
   const left = daysLeftInPeriod(P);
   const incCh = pctChange(m.income, prev.income);
-  const spCh = pctChange(m.spent, prev.spent);
+  // Spending is compared at the same point of the last period, not with the whole of it.
+  const pc = pace(data);
+  const spCh = pc.change;
   const spentPct = m.income ? Math.round((m.spent / m.income) * 100) : 0;
   const q4Pct = m.spent ? Math.round(((m.byPriority.find((x) => x.p === 4)?.amount ?? 0) / m.spent) * 100) : 0;
   const maxCat = m.byCategory[0]?.amount ?? 0;
@@ -23,11 +27,14 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
   const first = weekly ? 'أول أسبوع' : 'أول شهر';
   const leftText = left === 0 ? `آخر يوم في ${unit}` : left === 1 ? `باقي يوم على آخر ${unit}` : left === 2 ? `باقي يومين على آخر ${unit}` : `باقي ${left} ${left <= 10 ? 'أيام' : 'يوم'} على آخر ${unit}`;
 
+  // What's really left to spend: money sitting in the needs and wants jars, whenever it came in.
+  const spendable = data.buckets.filter((b) => !b.isSavings).reduce((t, b) => t + data.bucketStats(b).available, 0);
+
   const kpis = [
-    { label: 'الرصيد الكلي', value: data.totalBalance, sub: `في ${data.activeWallets.length} محافظ`, good: undefined as boolean | undefined },
+    { label: 'الرصيد الكلي', value: data.totalBalance, sub: walletsText(data.activeWallets.length), good: undefined as boolean | undefined },
     { label: `دخل ${name}`, value: m.income, sub: incCh === null ? first : `\u2066${incCh >= 0 ? '+' : '−'}${Math.abs(incCh)}%\u2069 عن ${unit} اللي فات`, good: incCh === null ? undefined : incCh >= 0 },
-    { label: `مصروف ${name}`, value: m.spent, sub: spCh === null ? first : spCh <= 0 ? `${Math.abs(spCh)}% أقل من ${unit} اللي فات` : `${spCh}% أكتر من ${unit} اللي فات`, good: spCh === null ? undefined : spCh <= 0 },
-    { label: `متبقي ${unit}`, value: m.income - m.spent, sub: leftText, good: undefined },
+    { label: `مصروف ${name}`, value: m.spent, sub: spCh === null ? (pc.hasHistory ? `مفيش مصروف وقتها ${unit} اللي فات` : first) : spCh <= 0 ? `${pctText(Math.abs(spCh))} أقل من نفس الوقت ${unit} اللي فات` : `${pctText(spCh)} أكتر من نفس الوقت ${unit} اللي فات`, good: spCh === null ? undefined : spCh <= 0 },
+    { label: 'متاح للصرف', value: spendable, sub: `في الأساسيات والرغبات · ${leftText}`, good: spendable < 0 ? false : undefined },
   ];
 
   return (
@@ -44,6 +51,8 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
         </div>
       </header>
 
+      <JarAlerts data={data} go={go} />
+
       <section aria-label="أرقام الفترة" className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {kpis.map((k) => (
           <div key={k.label} className="rounded-3xl bg-panel border border-line p-4 md:p-5 flex flex-col gap-1.5">
@@ -53,6 +62,11 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
           </div>
         ))}
       </section>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+        <StreakCard data={data} />
+        <PaceCard data={data} />
+      </div>
 
       <Card title="الجرار" action={data.lastIncome && (
         <div className="flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-full bg-raise text-[13px] text-soft">
@@ -71,7 +85,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
               <button type="button" key={b.id} onClick={() => go('buckets')} className="text-right rounded-2xl bg-panel2 border border-line p-4 md:p-5 flex flex-col gap-3 hover:border-line2 cursor-pointer">
                 <div className="flex justify-between items-center">
                   <span className="inline-flex items-center gap-2.5 font-semibold"><Dot color={b.color} size={12} />{b.name}</span>
-                  <span className="num text-[13px] text-mute px-2.5 py-0.5 rounded-full border border-line2">{b.percent}%</span>
+                  <span className="flex items-center gap-1.5"><JarBadge data={data} bucket={b} /><span className="num text-[13px] text-mute px-2.5 py-0.5 rounded-full border border-line2">{b.percent}%</span></span>
                 </div>
                 <div className="flex items-baseline gap-1.5"><span className="text-[13px] text-mute">متاح</span><Money p={s.available} className={`text-2xl font-bold ${s.available < 0 ? 'text-danger' : ''}`} /></div>
                 <Bar value={used} max={total} color={b.color} />
@@ -116,7 +130,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
           )}
         </Card>
 
-        <Card title="مصفوفة الأولويات" action={m.spent > 0 && <span className={`text-[13px] ${q4Pct <= 10 ? 'text-accent' : 'text-danger'}`}>{q4Pct <= 10 ? 'اللي مش مهم تحت الـ10% ✓' : `اللي مش مهم ${q4Pct}%، الهدف أقل من 10%`}</span>}>
+        <Card title="مصفوفة الأولويات" action={m.spent > 0 && <span className={`text-[13px] inline-flex items-center gap-1.5 ${q4Pct <= 10 ? 'text-accent' : 'text-danger'}`}>{q4Pct <= 10 ? <><Icon name="checkCircle" size={15} />{`اللي مش مهم تحت الـ${pctText(10)}`}</> : <><Icon name="alert" size={15} />{`اللي مش مهم ${pctText(q4Pct)}، الهدف أقل من ${pctText(10)}`}</>}</span>}>
           <div className="grid grid-cols-2 gap-3">
             {m.byPriority.map(({ p, amount }) => {
               const q = PRIORITIES[p];
@@ -180,4 +194,10 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
       </Card>
     </div>
   );
+}
+
+function walletsText(n: number) {
+  if (n === 1) return 'في محفظة واحدة';
+  if (n === 2) return 'في محفظتين';
+  return n <= 10 ? `في ${n} محافظ` : `في ${n} محفظة`;
 }

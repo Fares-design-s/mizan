@@ -6,6 +6,7 @@ import { fmt, parseAmount, periodLabel } from '@/lib/money';
 import { Bar, Button, Card, Dot, Field, inputCls, Money, Sheet } from '../ui';
 import { toast } from '../Toast';
 import type { View } from '../AppShell';
+import { JarBadge } from '../Insights';
 
 export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
   const savings = data.buckets.find((b) => b.isSavings);
@@ -39,7 +40,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
           const mb = m.byBucket.find((x) => x.bucket.id === b.id)!;
           const cats = m.byCategory.filter((c) => c.category?.bucketId === b.id);
           return (
-            <Card key={b.id} title={<span className="inline-flex items-center gap-2.5"><Dot color={b.color} size={12} />{b.name}</span>} action={<span className="num text-sm text-mute px-2.5 py-0.5 rounded-full border border-line2">{b.percent}%</span>}>
+            <Card key={b.id} title={<span className="inline-flex items-center gap-2.5"><Dot color={b.color} size={12} />{b.name}</span>} action={<span className="flex items-center gap-1.5"><JarBadge data={data} bucket={b} /><span className="num text-sm text-mute px-2.5 py-0.5 rounded-full border border-line2">{b.percent}%</span></span>}>
               <div className="flex items-baseline gap-2"><span className="text-sm text-mute">متاح دلوقتي</span><Money p={s.available} className={`text-3xl font-bold ${s.available < 0 ? 'text-danger' : ''}`} /></div>
               <div className="rounded-2xl bg-panel2 border border-line p-4 flex flex-col gap-2.5">
                 <div className="text-sm text-mute">{periodLabel(data.currentPeriod, data.period)}</div>

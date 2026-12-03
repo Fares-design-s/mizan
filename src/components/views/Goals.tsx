@@ -7,6 +7,7 @@ import { fmt, parseAmount, periodsUntil, todayISO } from '@/lib/money';
 import { Bar, Button, Card, Empty, Field, Icon, inputCls, Money, Sheet } from '../ui';
 import { toast } from '../Toast';
 import { ask } from '../Confirm';
+import { celebrate } from '../Confetti';
 import type { QuickAddInit } from '../QuickAdd';
 
 export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit) => void }) {
@@ -42,7 +43,7 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
               <div className="flex items-baseline justify-between"><Money p={saved} className="text-3xl font-bold" /><span className="text-mute">من <span className="num">{fmt(g.target)}</span></span></div>
               <Bar value={saved} max={g.target} color="#34D399" />
               <div className="text-sm text-mute">
-                {left === 0 ? <span className="text-accent font-semibold">وصلت للهدف ✓</span> : <>{pct}% · باقي <span className="num text-ink">{fmt(left)}</span>{perPeriod && <> · محتاج <span className="num text-ink">{fmt(perPeriod)}</span> {data.period.type === 'month' ? 'في الشهر' : 'في الأسبوع'} عشان توصل في ميعادك</>}</>}
+                {left === 0 ? <span className="text-accent font-semibold inline-flex items-center gap-1.5"><Icon name="trophy" size={16} />وصلت للهدف</span> : <>{pct}% · باقي <span className="num text-ink">{fmt(left)}</span>{perPeriod && <> · محتاج <span className="num text-ink">{fmt(perPeriod)}</span> {data.period.type === 'month' ? 'في الشهر' : 'في الأسبوع'} عشان توصل في ميعادك</>}</>}
               </div>
               {left > 0 && <Button variant="soft" onClick={() => setDeposit(g)} disabled={savingsAvail <= 0}>حوّش للهدف ده</Button>}
             </Card>
@@ -68,8 +69,12 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
                 <span className="num font-semibold">{fmt(w.price)}</span>
               </div>
               <div className="flex gap-2">
-                <Button variant="ghost" className="flex-1" onClick={async () => { await resolveWish(w.id!, 'cancelled'); toast(`برافو، وفّرت ${fmt(w.price)} ج.م`); }}>مش محتاجها</Button>
-                <Button variant="soft" className="flex-1" disabled={!ready} onClick={async () => { await resolveWish(w.id!, 'bought'); openAdd({ mode: 'expense', prefill: { amount: w.price, note: w.name, categoryId: w.categoryId, priority: 4 } }); }}>{ready ? 'هشتريها' : 'استنى شوية'}</Button>
+                <Button variant="ghost" className="flex-1" onClick={async () => {
+                  await resolveWish(w.id!, 'cancelled');
+                  toast(`برافو، وفّرت ${fmt(w.price)} ج.م`, 'party', `إجمالي اللي وفّرته من قائمة الرغبات ${fmt(data.savedByWishlist + w.price)} ج.م`);
+                  celebrate();
+                }}>مش محتاجها</Button>
+                <Button variant="soft" className="flex-1" disabled={!ready} onClick={async () => { await resolveWish(w.id!, 'bought'); openAdd({ mode: 'expense', prefill: { amount: w.price, note: w.name, categoryId: w.categoryId, priority: 4, fromWish: w.id } }); }}>{ready ? 'هشتريها' : 'استنى شوية'}</Button>
               </div>
             </div>
           );
@@ -131,7 +136,18 @@ function DepositSheet({ goal, max, saved, onClose }: { goal: Goal | null; max: n
           ))}
         </div>
         {p > max && <div className="text-sm text-danger">المبلغ أكبر من المتاح في جرة الادخار</div>}
-        <Button variant="primary" disabled={!valid} onClick={async () => { if (!goal) return; await depositToGoal(goal.id!, p); toast(`اتحوّش ${fmt(p)} لـ ${goal.name}`); setAmount(''); onClose(); }}>حوّش</Button>
+        <Button variant="primary" disabled={!valid} onClick={async () => {
+          if (!goal) return;
+          await depositToGoal(goal.id!, p);
+          const after = saved + p;
+          if (saved < goal.target && after >= goal.target) {
+            toast(`وصلت لهدف ${goal.name}!`, 'party', `حوّشت المبلغ كله: ${fmt(goal.target)} ج.م`);
+            celebrate();
+          } else if (saved < goal.target / 2 && after >= goal.target / 2) {
+            toast(`عدّيت نص الطريق لـ ${goal.name}`, 'ok', `باقي ${fmt(goal.target - after)} ج.م`);
+          } else toast(`اتحوّش ${fmt(p)} لـ ${goal.name}`);
+          setAmount(''); onClose();
+        }}>حوّش</Button>
       </div>
     </Sheet>
   );

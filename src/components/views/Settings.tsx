@@ -10,6 +10,7 @@ import { ask } from '../Confirm';
 import { SyncCard } from '../Account';
 import { signOut, useSync } from '@/lib/sync';
 import { useInstall } from '../useInstall';
+import { play, setMuted, type SoundName } from '@/lib/sound';
 
 type WalletDraft = Omit<Wallet, 'id'> & { id?: string };
 type CategoryDraft = Omit<Category, 'id'> & { id?: string };
@@ -25,6 +26,7 @@ export function Settings({ data }: { data: Data }) {
       <h1 className="text-2xl font-bold">الإعدادات</h1>
       <SyncCard />
       <InstallCard />
+      <SoundCard data={data} />
       <PeriodCard data={data} />
       <SplitCard data={data} />
       <WalletsCard data={data} />
@@ -59,6 +61,40 @@ function InstallCard() {
       ) : (
         <p className="text-sm text-mute">من Chrome على الموبايل: القائمة (⋮) ← &quot;تثبيت التطبيق&quot; أو &quot;إضافة للشاشة الرئيسية&quot;. على الكمبيوتر: أيقونة التثبيت في شريط العنوان.</p>
       )}
+    </Card>
+  );
+}
+
+function SoundCard({ data }: { data: Data }) {
+  const on = !data.device.soundMuted;
+  const toggle = async () => {
+    setMuted(on);
+    await setMeta('soundMuted', on);
+    if (!on) play('save');
+  };
+  const tries: [SoundName, string][] = [['save', 'حفظ'], ['income', 'دخل جديد'], ['warn', 'تنبيه'], ['celebrate', 'احتفال']];
+  return (
+    <Card title="الأصوات">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className={`size-10 rounded-xl flex items-center justify-center ${on ? 'bg-accent/15 text-accent' : 'bg-raise text-mute'}`}><Icon name={on ? 'sound' : 'mute'} size={20} /></span>
+          <div className="flex flex-col">
+            <span className="font-semibold">{on ? 'الأصوات شغالة' : 'الأصوات مكتومة'}</span>
+            <span className="text-xs text-mute">للضغطات والحفظ والدخل والتنبيهات · للجهاز ده بس</span>
+          </div>
+        </div>
+        <button type="button" role="switch" aria-checked={on} aria-label="الأصوات" onClick={toggle}
+          className={`relative shrink-0 w-14 h-8 rounded-full transition cursor-pointer ${on ? 'bg-accent' : 'bg-line2'}`}>
+          <span className={`absolute top-1 right-1 size-6 rounded-full bg-white shadow transition-transform ${on ? '-translate-x-6' : ''}`} />
+        </button>
+      </div>
+      {on && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-mute">جرّب:</span>
+          {tries.map(([s, l]) => <Button key={s} variant="soft" className="min-h-9 px-3 text-sm" onClick={() => play(s)}>{l}</Button>)}
+        </div>
+      )}
+      <p className="text-xs text-mute">على الآيفون الأصوات مش بتشتغل لما الموبايل يكون على الصامت.</p>
     </Card>
   );
 }
@@ -291,7 +327,7 @@ function BackupCard({ data }: { data: Data }) {
         <input ref={fileRef} type="file" hidden aria-label="اختار ملف النسخة الاحتياطية" onChange={async (e) => {
           const f = e.target.files?.[0]; if (!f) return;
           if (!(await ask('الاسترجاع هيمسح البيانات الحالية ويحط مكانها اللي في النسخة. نكمل؟', 'استرجع'))) { e.target.value = ''; return; }
-          try { await importBackup(await f.text()); toast('اترجعت البيانات'); } catch (err) { toast((err as Error).message || 'الملف مش سليم'); }
+          try { await importBackup(await f.text()); toast('اترجعت البيانات'); } catch (err) { toast((err as Error).message || 'الملف مش سليم', 'warn'); }
           e.target.value = '';
         }} />
       </div>

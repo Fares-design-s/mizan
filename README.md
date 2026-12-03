@@ -102,7 +102,7 @@ npm run dev                  # http://localhost:3000
 npm run build                # نسخة جاهزة في out/
 ```
 
-التقنيات: Next.js 16 (static export) · React 19 · Tailwind CSS 4 · Dexie (IndexedDB) · Supabase · Recharts.
+التقنيات: Next.js 16 (static export) · React 19 · Tailwind CSS 4 · Dexie (IndexedDB) · Supabase · Recharts · Lucide.
 
 | الملف | فيه إيه |
 | --- | --- |
@@ -114,4 +114,8 @@ npm run build                # نسخة جاهزة في out/
 | `src/lib/actions.ts` | تسجيل الدخل والمصروف والأهداف والنسخ الاحتياطي |
 | `src/lib/useData.ts` | حساب الأرصدة وإحصائيات الفترة |
 | `src/components/views/` | الشاشات |
+| `src/lib/sound.ts` | الأصوات (Web Audio من غير ملفات صوت)، والكتم بيتحفظ على كل جهاز لوحده |
+| `src/lib/insights.ts` | تنبيهات الجرار (80% وخلصت)، والمقارنة بالفترة اللي فاتت لحد نفس اليوم، وعداد الالتزام |
+| `src/components/Insights.tsx` | كروت التنبيهات والعداد والمقارنة في الرئيسية |
+| `src/components/Confetti.tsx` | احتفال الوصول لهدف أو إلغاء حاجة من الرغبات |
 | `supabase/setup.sql` | جدول المزامنة وصلاحيات كل مستخدم |

@@ -17,7 +17,7 @@ export interface Wallet extends Synced { id: string; name: string; type: WalletT
 export interface Bucket extends Synced { id: string; name: string; percent: number; color: string; order: number; isSavings?: boolean }
 export interface Income extends Synced { id: string; amount: number; source: string; walletId: string; date: string; note?: string; kind: 'normal' | 'opening'; createdAt: number }
 export interface Allocation extends Synced { id: string; incomeId: string; bucketId: string; amount: number; date: string }
-export interface Expense extends Synced { id: string; amount: number; categoryId: string; bucketId: string; walletId: string; priority: Priority; note?: string; date: string; createdAt: number }
+export interface Expense extends Synced { id: string; amount: number; categoryId: string; bucketId: string; walletId: string; priority: Priority; note?: string; date: string; createdAt: number; /** Set when bought from the wishlist after the 48-hour wait. */ fromWish?: string }
 export interface Category extends Synced { id: string; name: string; bucketId: string; priority: Priority; archived?: boolean; createdAt?: number }
 export interface Transfer extends Synced { id: string; fromWallet: string; toWallet: string; amount: number; fee: number; date: string; note?: string; createdAt: number }
 export interface BucketMove extends Synced { id: string; fromBucket: string; toBucket: string; amount: number; date: string; kind: 'cover' | 'loan' | 'repay' | 'sweep'; createdAt: number }

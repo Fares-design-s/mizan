@@ -1,9 +1,10 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useData } from '@/lib/useData';
 import { Icon } from './ui';
 import { QuickAdd, type QuickAddInit } from './QuickAdd';
-import { Toaster } from './Toast';
+import { toast, Toaster } from './Toast';
+import { celebrate, ConfettiHost } from './Confetti';
 import { ConfirmHost } from './Confirm';
 import { Onboarding } from './Onboarding';
 import { LockScreen } from './LockScreen';
@@ -13,7 +14,10 @@ import { Buckets } from './views/Buckets';
 import { Goals } from './views/Goals';
 import { Reports } from './views/Reports';
 import { Settings } from './views/Settings';
-import { todayISO } from '@/lib/money';
+import { fmt, todayISO } from '@/lib/money';
+import { installTapSound, setMuted } from '@/lib/sound';
+import { daysText, jarUsage, pctText, LEVEL_RANK, streak, type JarLevel } from '@/lib/insights';
+import { getMeta, setMeta } from '@/lib/actions';
 import { migrateOldDb } from '@/lib/migrate';
 import { startSync } from '@/lib/sync';
 import { ChoiceDialog, SyncBadge } from './Account';
@@ -55,11 +59,51 @@ export function AppShell() {
     }
   }, []);
 
+  useEffect(() => installTapSound(), []);
+  const muted = !!data?.device.soundMuted;
+  useEffect(() => { setMuted(muted); }, [muted]);
+
+  const active = !!data?.setting.onboarded && (!data.device.pinHash || unlocked);
+
+  // Warn when a jar crosses 80% or runs out (only on changes, not when the app opens).
+  const levels = useRef<Map<string, JarLevel> | null>(null);
+  useEffect(() => {
+    if (!data || !active) return;
+    const now = new Map(data.buckets.filter((b) => !b.isSavings).map((b) => [b.id, jarUsage(data, b)] as const));
+    const prev = levels.current;
+    levels.current = new Map([...now].map(([id, u]) => [id, u.level]));
+    if (!prev) return;
+    for (const [id, u] of now) {
+      if (LEVEL_RANK[u.level] <= LEVEL_RANK[prev.get(id) ?? 'ok']) continue;
+      const name = data.bucketById.get(id)?.name ?? '';
+      // A short delay so it comes after the "saved" message instead of on top of it.
+      setTimeout(() => {
+        if (u.level === 'warn') toast(`جرة ${name} قربت تخلص`, 'warn', `صرفت ${pctText(Math.round(u.usage * 100))} منها، وفاضل فيها ${fmt(u.available)} ج.م`);
+        else toast(`جرة ${name} خلصت`, 'danger', u.available < 0 ? `بقت بالسالب ${fmt(Math.abs(u.available))} ج.م` : 'أي مصروف جاي منها هيحتاج تغطية من جرة تانية');
+      }, 450);
+    }
+  }, [data, active]);
+
+  // Celebrate streak milestones once per streak.
+  const streakChecked = useRef(false);
+  useEffect(() => {
+    if (!data || !active || streakChecked.current) return;
+    streakChecked.current = true;
+    const s = streak(data);
+    if (!s.reached) return;
+    const key = `${s.runStart}:${s.reached}`;
+    getMeta<string>('streakCelebrated', '').then(async (done) => {
+      if (done === key) return;
+      await setMeta('streakCelebrated', key);
+      setTimeout(() => { toast(`${daysText(s.reached!)} ملتزم!`, 'party', 'ماشتريتش ولا حاجة لا مهمة ولا ضرورية من غير ما تستنى. كمّل كده'); celebrate(); }, 700);
+    });
+  }, [data, active]);
+
   const go = useCallback((v: View) => { location.hash = v === 'home' ? '' : v; if (v === 'home') setView('home'); }, []);
   const openAdd = useCallback((i: QuickAddInit) => setAdd(i), []);
 
   if (!data || !ready) return <div className="min-h-dvh flex items-center justify-center text-mute">...</div>;
-  if (!data.setting.onboarded) return <><Onboarding /><ChoiceDialog /><ConfirmHost /><Toaster /></>;
+  if (!data.setting.onboarded) return <><Onboarding /><ChoiceDialog /><ConfirmHost /><Toaster /><ConfettiHost /></>;
   if (data.device.pinHash && !unlocked) return <LockScreen pinHash={data.device.pinHash as string} onUnlock={() => setUnlocked(true)} />;
 
   const last = data.device.lastBackup as string | undefined;
@@ -147,6 +191,7 @@ export function AppShell() {
       <ChoiceDialog />
       <ConfirmHost />
       <Toaster />
+      <ConfettiHost />
     </div>
   );
 }

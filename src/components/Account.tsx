@@ -5,6 +5,7 @@ import { syncAvailable } from '@/lib/backend';
 import { Button, Card, Field, Icon, inputCls, Sheet } from './ui';
 import { toast } from './Toast';
 import { ask } from './Confirm';
+import { play } from '@/lib/sound';
 
 /** Email + password form for signing in or creating an account. */
 export function AuthForm({ initialMode = 'signin', onDone }: { initialMode?: 'signin' | 'signup'; onDone?: () => void }) {
@@ -25,6 +26,7 @@ export function AuthForm({ initialMode = 'signin', onDone }: { initialMode?: 'si
       else { toast(mode === 'signup' ? 'اتعمل الحساب' : 'اتسجل الدخول'); onDone?.(); }
     } catch (err) {
       setMsg({ text: errorText(err) });
+      play('warn');
     } finally { setBusy(false); }
   };
 

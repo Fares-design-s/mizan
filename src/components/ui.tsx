@@ -1,44 +1,65 @@
 'use client';
 import { useEffect, type ReactNode } from 'react';
+import {
+  Amphora, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, ChartColumn, Check, ChevronLeft, ChevronRight, CircleCheck, CloudCheck, CloudOff,
+  Delete, Download, Flame, Hourglass, House, Info, Lock, PartyPopper, Pencil, PiggyBank, Plus, ReceiptText, RefreshCw, Scale, Search, Settings,
+  Smartphone, Sparkles, Target, Trash2, TrendingDown, TrendingUp, TriangleAlert, Trophy, Upload, UserRound, Volume2, VolumeX, Wallet, X,
+  type LucideIcon,
+} from 'lucide-react';
 import { fmt } from '@/lib/money';
 
-const paths: Record<string, string> = {
-  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
-  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
-  jars: 'M7 3h10M8 3v3l-2 3v11a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9l-2-3V3M6 13h12',
-  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
-  chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
-  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
-  plus: 'M12 5v14M5 12h14',
-  x: 'M18 6L6 18M6 6l12 12',
-  scale: 'M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8',
-  arrowIn: 'M12 19V5M5 12l7 7 7-7',
-  arrowOut: 'M12 5v14M5 12l7-7 7 7',
-  swap: 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
-  trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',
-  edit: 'M4 20h4L19 9l-4-4L4 16v4z',
-  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
-  download: 'M12 3v12M7 10l5 5 5-5M4 21h16',
-  upload: 'M12 21V9M7 14l5-5 5 5M4 3h16',
-  lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
-  wallet: 'M3 7h18v12H3zM3 7l3-4h12l3 4M16 13h2',
-  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
-  check: 'M5 12l5 5L20 7',
-  phone: 'M7 2h10v20H7zM11 18h2',
-  chevronL: 'M15 18l-6-6 6-6',
-  chevronR: 'M9 18l6-6-6-6',
-  cloud: 'M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z',
-  cloudOff: 'M3 3l18 18M8.5 8.6A4.5 4.5 0 0 0 7 18h9.5M20.4 15.6A4 4 0 0 0 17.5 10a6 6 0 0 0-7.8-4.4',
-  refresh: 'M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4',
-  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
-};
+/** App icon names → Lucide icons. Only the icons listed here end up in the app bundle. */
+const ICONS = {
+  home: House,
+  list: ReceiptText,
+  jars: Amphora,
+  target: Target,
+  chart: ChartColumn,
+  gear: Settings,
+  plus: Plus,
+  x: X,
+  scale: Scale,
+  arrowIn: ArrowDownLeft,
+  arrowOut: ArrowUpRight,
+  swap: ArrowLeftRight,
+  trash: Trash2,
+  edit: Pencil,
+  clock: Hourglass,
+  download: Download,
+  upload: Upload,
+  lock: Lock,
+  wallet: Wallet,
+  search: Search,
+  check: Check,
+  checkCircle: CircleCheck,
+  phone: Smartphone,
+  chevronL: ChevronLeft,
+  chevronR: ChevronRight,
+  cloud: CloudCheck,
+  cloudOff: CloudOff,
+  refresh: RefreshCw,
+  user: UserRound,
+  backspace: Delete,
+  flame: Flame,
+  bell: Bell,
+  sound: Volume2,
+  mute: VolumeX,
+  party: PartyPopper,
+  alert: TriangleAlert,
+  up: TrendingUp,
+  down: TrendingDown,
+  sparkles: Sparkles,
+  trophy: Trophy,
+  piggy: PiggyBank,
+  info: Info,
+} satisfies Record<string, LucideIcon>;
 
-export function Icon({ name, size = 20, className = '', stroke = 2 }: { name: keyof typeof paths | string; size?: number; className?: string; stroke?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <path d={paths[name] ?? ''} />
-    </svg>
-  );
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 20, className = '', stroke = 2 }: { name: IconName | string; size?: number; className?: string; stroke?: number }) {
+  const C = ICONS[name as IconName];
+  if (!C) return <span aria-hidden="true" style={{ display: 'inline-block', width: size, height: size }} />;
+  return <C size={size} strokeWidth={stroke} className={className} aria-hidden="true" />;
 }
 
 export function Card({ children, className = '', title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {

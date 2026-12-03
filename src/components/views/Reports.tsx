@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import type { Data } from '@/lib/useData';
 import { fmt, periodLabel, PRIORITIES, shiftPeriod } from '@/lib/money';
-import { Bar, Card, Dot, Empty, Money } from '../ui';
+import { Bar, Card, Dot, Empty, Icon, Money } from '../ui';
 import { PeriodPicker } from '../MonthPicker';
 import { MonthsChart } from '../MonthsChart';
 
@@ -91,7 +91,7 @@ export function Reports({ data }: { data: Data }) {
           {changes.length === 0 || p.spent === 0 ? <Empty title="مفيش بيانات كفاية للمقارنة" text={`المقارنة بتظهر لما يبقى عندك مصروفات في ${P.type === 'month' ? 'الشهر' : 'الأسبوع'} اللي فات.`} /> : changes.map((c) => (
             <div key={c.name} className="flex items-center justify-between text-sm py-1">
               <span>{c.name}</span>
-              <span className={`num font-semibold ${c.diff > 0 ? 'text-danger' : 'text-accent'}`}>{c.diff > 0 ? '▲ ' : '▼ '}{fmt(Math.abs(c.diff))}</span>
+              <span className={`inline-flex items-center gap-1.5 font-semibold ${c.diff > 0 ? 'text-danger' : 'text-accent'}`}><Icon name={c.diff > 0 ? 'up' : 'down'} size={16} /><span className="num">{fmt(Math.abs(c.diff))}</span></span>
             </div>
           ))}
         </Card>

@@ -6,9 +6,10 @@ import { allocate, fmt, parseAmount, PRIORITIES, todayISO } from '@/lib/money';
 import type { Data } from '@/lib/useData';
 import { Button, Chips, Dot, Field, Icon, inputCls, Sheet } from './ui';
 import { toast } from './Toast';
+import { daysText, streak } from '@/lib/insights';
 
 export type QuickAddInit =
-  | { mode: 'expense'; edit?: Expense; prefill?: { amount?: number; note?: string; categoryId?: string; priority?: Priority } }
+  | { mode: 'expense'; edit?: Expense; prefill?: { amount?: number; note?: string; categoryId?: string; priority?: Priority; fromWish?: string } }
   | { mode: 'income'; edit?: Income }
   | { mode: 'transfer' };
 
@@ -95,12 +96,14 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
   useEffect(() => { setCover('none'); setLoanConfirm(0); }, [shortage, bucketId]);
 
   const valid = p > 0 && catId && walletId && (shortage === 0 || cover !== 'none') && (cover !== 'loan' || loanConfirm >= 1);
+  const run = priority === 4 && !e && !pre?.fromWish ? streak(data).current : 0;
 
   const save = async () => {
     if (!valid) return;
     const c = cover === 'wants' ? { fromBucket: 'wants', amount: shortage, kind: 'cover' as const }
       : cover === 'loan' && savings ? { fromBucket: savings.id, amount: shortage, kind: 'loan' as const } : undefined;
-    await saveExpense({ amount: p, categoryId: catId, bucketId, walletId, priority, date, note: note.trim() || undefined }, e?.id, c);
+    const row = { amount: p, categoryId: catId, bucketId, walletId, priority, date, note: note.trim() || undefined };
+    await saveExpense(!e && pre?.fromWish ? { ...row, fromWish: pre.fromWish } : row, e?.id, c);
     toast(e ? 'اتعدلت العملية' : `اتسجل مصروف ${fmt(p)} ج.م`);
     onDone();
   };
@@ -151,7 +154,7 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
             {canLoan && (
               <Button variant={cover === 'loan' ? 'soft' : 'ghost'} className={cover === 'loan' ? 'ring-1 ring-danger' : ''}
                 onClick={() => { setCover('loan'); setLoanConfirm((n) => (cover === 'loan' ? n + 1 : 0)); }}>
-                {cover === 'loan' && loanConfirm >= 1 ? '✓ سلفة من الادخار (لازم ترجعها)' : cover === 'loan' ? 'اضغط تاني للتأكيد: سلفة من الادخار' : 'سلفة من الادخار'}
+                {cover === 'loan' && loanConfirm >= 1 ? <><Icon name="check" size={18} />سلفة من الادخار (لازم ترجعها)</> : cover === 'loan' ? 'اضغط تاني للتأكيد: سلفة من الادخار' : 'سلفة من الادخار'}
               </Button>
             )}
             <Button variant={cover === 'negative' ? 'soft' : 'ghost'} onClick={() => setCover('negative')} className={cover === 'negative' ? 'ring-1 ring-mute' : ''}>سجّل عادي والجرة تبقى بالسالب</Button>
@@ -159,15 +162,16 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
         </div>
       )}
 
-      {priority === 4 && !e && p > 0 && (
+      {priority === 4 && !e && !pre?.fromWish && p > 0 && (
         <div className="rounded-2xl border border-[#3F2226] bg-[#231416] p-4 flex flex-col gap-3">
           <div className="text-sm">الحاجة دي <b style={{ color: PRIORITIES[4].color }}>لا مهمة ولا ضرورية</b>. استنى 48 ساعة، ولو لسه عايزها اشتريها.</div>
+          {run >= 2 && <div className="text-sm inline-flex items-start gap-2 text-[#FDBA74]"><Icon name="flame" size={17} className="shrink-0 mt-0.5" />لو اشتريتها دلوقتي، عداد الالتزام ({daysText(run)}) هيرجع لصفر.</div>}
           <Button variant="soft" onClick={toWishlist}><Icon name="clock" size={18} />حطها في قائمة الرغبات</Button>
         </div>
       )}
 
       <div className="flex gap-3">
-        <Button variant="primary" className="flex-1" onClick={save} disabled={!valid}>{e ? 'احفظ التعديل' : priority === 4 ? 'اشتريها دلوقتي' : 'سجّل المصروف'}</Button>
+        <Button variant="primary" className="flex-1" onClick={save} disabled={!valid}>{e ? 'احفظ التعديل' : priority === 4 && !pre?.fromWish ? 'اشتريها دلوقتي' : 'سجّل المصروف'}</Button>
         {e && <Button variant="danger" ariaLabel="حذف" onClick={async () => { await deleteExpense(e.id); toast('اتحذفت العملية'); onDone(); }}><Icon name="trash" size={18} /></Button>}
       </div>
     </div>
@@ -194,7 +198,8 @@ function IncomeForm({ data, edit, onDone }: { data: Data; edit?: Income; onDone:
   const save = async () => {
     if (!valid) return;
     await saveIncome({ amount: p, source: source.trim(), walletId, date, note: note.trim() || undefined }, edit?.id);
-    toast(`اتسجل دخل ${fmt(p)} واتقسم على الجرار`);
+    toast(edit ? 'اتعدل الدخل واتقسم من جديد' : `اتسجل دخل ${fmt(p)} واتقسم على الجرار`, 'income',
+      data.buckets.map((b) => `${b.name.split(' ')[0]} ${fmt(parts.find((x) => x.bucketId === b.id)?.amount ?? 0)}`).join(' · '));
     onDone();
   };
 

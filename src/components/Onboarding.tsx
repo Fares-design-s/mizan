@@ -7,6 +7,7 @@ import { PeriodChooser } from './views/Settings';
 import { AuthForm } from './Account';
 import { syncAvailable } from '@/lib/backend';
 import { Button, Icon, inputCls, Sheet } from './ui';
+import { play } from '@/lib/sound';
 
 type W = { name: string; type: WalletType; opening: string };
 
@@ -33,6 +34,7 @@ export function Onboarding() {
       wallets: validWallets.map((w) => ({ name: w.name.trim(), type: w.type, opening: parseAmount(w.opening) })),
       split: PRESETS[preset], presetId: preset, splitOpening, period,
     });
+    play('celebrate');
   };
 
   return (
