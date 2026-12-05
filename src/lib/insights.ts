@@ -37,20 +37,37 @@ export function jarUsage(data: Data, b: Bucket) {
   const swept = sum(data.moves.filter((m) => m.fromBucket === b.id && m.kind === 'sweep' && data.pk(m.date) === cp));
   const cap = available + spent + swept;
   const usage = cap > 0 ? spent / cap : spent > 0 ? 1 : 0;
-  // How full the jar looks: what's left out of what this period had (savings: out of all it ever got).
-  const s = data.bucketStats(b);
-  const total = s.allocated + s.movedIn - s.movedOut;
-  const fill = Math.max(0, Math.min(1, b.isSavings ? (total > 0 ? available / total : 0) : cap > 0 ? available / cap : 0));
   let level: JarLevel = 'ok';
   if (!b.isSavings) {
     if (available < 0 || (available === 0 && spent > 0 && swept === 0)) level = 'empty';
     else if (spent > 0 && usage >= 0.8) level = 'warn';
   }
-  return { usage, level, available, spent, fill };
+  return { usage, level, available, spent };
 }
 
 export function jarAlerts(data: Data) {
   return data.buckets.filter((b) => !b.isSavings).map((b) => ({ bucket: b, ...jarUsage(data, b) })).filter((x) => x.level !== 'ok');
+}
+
+/**
+ * What a hanging jar shows. Every number is about the current period only.
+ * Until income is recorded this period there is no percentage: the jar just holds what was
+ * carried over. Once it is, the jar starts full (carried over + new) and drains as money leaves it.
+ */
+export function jarPeriod(data: Data, b: Bucket) {
+  const available = data.bucketStats(b).available;
+  const cp = data.currentPeriod;
+  const inPeriod = (r: { date: string }) => data.pk(r.date) === cp;
+  const spent = sum(data.expenses.filter((e) => e.bucketId === b.id && inPeriod(e)));
+  const toGoals = b.isSavings ? sum(data.deposits.filter((d) => inPeriod(d) && data.goals.some((g) => g.id === d.goalId))) : 0;
+  const movedIn = sum(data.moves.filter((m) => m.toBucket === b.id && inPeriod(m)));
+  const movedOut = sum(data.moves.filter((m) => m.fromBucket === b.id && inPeriod(m)));
+  const had = available + spent + toGoals + movedOut;
+  const funded = data.thisPeriod.income > 0; // opening balances don't count as income
+  const fill = had > 0 ? Math.max(0, Math.min(1, available / had)) : 0;
+  const start = periodStart(cp, data.period);
+  const hasHistory = data.expenses.some((e) => e.date < start) || data.incomes.some((i) => i.date < start);
+  return { funded, fill, had, available, spent, toGoals, movedIn, movedOut, hasHistory };
 }
 
 /* ---------- this period vs. the last one, at the same point ---------- */

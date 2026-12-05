@@ -2,8 +2,8 @@
 import { useEffect, useId, useRef } from 'react';
 import type { Data } from '@/lib/useData';
 import type { Bucket } from '@/lib/db';
-import { fmt } from '@/lib/money';
-import { jarUsage } from '@/lib/insights';
+import { fmt, unitWord } from '@/lib/money';
+import { jarPeriod, jarUsage } from '@/lib/insights';
 import { useCalm } from '@/lib/motion';
 import { C } from '@/lib/theme';
 import { Money } from './ui';
@@ -11,7 +11,7 @@ import { JarBadge } from './Insights';
 
 /**
  * The three jars, hanging from a rail. Each one swings on its string (spring physics), the
- * liquid inside shows how much is left and stays level while the jar swings. Swipe the mouse
+ * liquid inside shows how much of this period's money is left and stays level while the jar swings. Swipe the mouse
  * across a jar or tap it to set it swinging. New income drops coins into every jar; an expense
  * shakes the jar it came from.
  */
@@ -36,11 +36,13 @@ function Jar({ data, bucket: b, index }: { data: Data; bucket: Bucket; index: nu
   const calm = useCalm();
   const id = useId().replace(/:/g, '');
   const u = jarUsage(data, b);
-  const s = data.bucketStats(b);
-  const total = s.allocated + s.movedIn - s.movedOut;
+  const p = jarPeriod(data, b);
+  const unit = unitWord(data.period); // الشهر / الأسبوع
   const len = STRING[index % STRING.length];
-  const yTop = BOTTOM - u.fill * (BOTTOM - TOP);
-  const pct = Math.round(u.fill * 100);
+  // Waiting for income: only a little liquid, so leftovers never look like a full jar.
+  const level = p.funded ? p.fill : p.available > 0 ? 0.14 : 0;
+  const yTop = BOTTOM - level * (BOTTOM - TOP);
+  const pct = Math.round(p.fill * 100);
   const edge = u.level === 'empty' ? C.danger : u.level === 'warn' ? C.amber : b.color;
 
   const swing = useRef<HTMLDivElement>(null);
@@ -113,7 +115,7 @@ function Jar({ data, bucket: b, index }: { data: Data; bucket: Bucket; index: nu
   return (
     <div className="flex flex-col items-center gap-2 min-w-0">
       <div ref={swing} className="jar-swing relative w-full max-w-[150px] cursor-grab select-none" style={{ transformOrigin: '50% 0' }}
-        role="img" aria-label={`جرة ${b.name}: فيها ${fmt(s.available)} جنيه، ${pct}% من اللي دخلها`}>
+        role="img" aria-label={`جرة ${b.name}: فيها ${fmt(p.available)} جنيه، ${p.funded ? `فاضل ${pct}% من فلوس ${unit} ده` : `مستنية دخل ${unit}`}`}>
         <div ref={drops} className="absolute inset-x-0 z-10 pointer-events-none" style={{ top: `${(len / (200 + len)) * 100}%` }} />
         <svg viewBox={`0 ${-len} 140 ${206 + len}`} className="w-full h-auto overflow-visible">
           <defs>
@@ -139,23 +141,53 @@ function Jar({ data, bucket: b, index }: { data: Data; bucket: Bucket; index: nu
               <g className="jar-level" style={{ transform: `translateY(${yTop}px)` }}>
                 <g className="wave-b"><path d={WAVE} fill={b.color} opacity="0.35" transform="translate(-35 -3)" /></g>
                 <g className="wave-a"><path d={WAVE} fill={`url(#g${id})`} /></g>
-                {u.fill > 0.04 && [0, 1, 2].map((k) => <circle key={k} className="bubble" cx={40 + k * 28} cy={BOTTOM - yTop - 8} r={2 + k * 0.6} fill="#FFFFFF" opacity="0.35" style={{ animationDelay: `${k * 1.1 + index * 0.4}s`, ['--rise' as string]: `${-(BOTTOM - yTop - 14)}px` }} />)}
+                {level > 0.2 && [0, 1, 2].map((k) => <circle key={k} className="bubble" cx={40 + k * 28} cy={BOTTOM - yTop - 8} r={2 + k * 0.6} fill="#FFFFFF" opacity="0.35" style={{ animationDelay: `${k * 1.1 + index * 0.4}s`, ['--rise' as string]: `${-(BOTTOM - yTop - 14)}px` }} />)}
               </g>
             </g>
           </g>
           <path d={BODY} fill="none" stroke={edge} strokeOpacity={u.level === 'ok' ? 0.55 : 0.95} strokeWidth="2.2" />
           <path d="M26 92 q-3 40 1 74" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="4" strokeLinecap="round" />
           <path d="M32 72 q4 -6 10 -9" fill="none" stroke="#FFFFFF" strokeOpacity="0.18" strokeWidth="3" strokeLinecap="round" />
-          <text x="70" y="142" textAnchor="middle" className="num" fontSize="26" fontWeight="700" fill={C.ink} stroke="#0D100A" strokeOpacity="0.55" strokeWidth="4" paintOrder="stroke">{pct}%</text>
+          <text x="70" y="142" textAnchor="middle" className={p.funded ? 'num' : undefined} fontSize={p.funded ? 26 : 17} fontWeight="700" fill={C.ink} stroke="#0D100A" strokeOpacity="0.55" strokeWidth="4" paintOrder="stroke">{p.funded ? `${pct}%` : 'مستني'}</text>
         </svg>
       </div>
       <div className="flex flex-col items-center gap-1 text-center min-w-0 w-full">
         <span className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm font-semibold truncate max-w-full" style={{ color: b.color }}>{b.name}</span>
-        <Money p={s.available} className={`text-lg sm:text-2xl font-bold ${s.available < 0 ? 'text-danger' : ''}`} />
-        <span className="text-[11px] sm:text-xs text-mute">{b.isSavings ? 'اتحول للأهداف' : 'اتصرف'} <span className="num text-soft">{fmt(b.isSavings ? s.toGoals + s.spent : s.spent)}</span> من <span className="num">{fmt(total)}</span></span>
+        <Money p={p.available} className={`text-lg sm:text-2xl font-bold ${p.available < 0 ? 'text-danger' : ''}`} />
+        <JarNote p={p} unit={unit} />
         <JarBadge data={data} bucket={b} />
       </div>
     </div>
+  );
+}
+
+/** The small lines under a jar. */
+function JarNote({ p, unit }: { p: ReturnType<typeof jarPeriod>; unit: string }) {
+  const n = (v: number) => <span className="num text-soft">{fmt(v)}</span>;
+  const out = [
+    p.spent > 0 && <span key="s">اتصرف {n(p.spent)}</span>,
+    p.toGoals > 0 && <span key="g">للأهداف {n(p.toGoals)}</span>,
+    p.movedOut > 0 && <span key="m">اتنقل منها {n(p.movedOut)}</span>,
+  ].filter(Boolean);
+  const cls = 'flex flex-col items-center text-[11px] sm:text-xs text-mute';
+
+  if (p.funded) {
+    return (
+      <span className={cls}>
+        {out.length ? out : <span>لسه ماصرفتش منها</span>}
+        {p.had > 0 && <span>من {n(p.had)} {unit} ده</span>}
+      </span>
+    );
+  }
+  const carried = !p.hasHistory ? 'رصيد البداية'
+    : p.available < 0 ? `سالب من ${unit} اللي فات`
+    : p.available > 0 ? `فاضل من ${unit} اللي فات`
+    : 'مفيهاش فلوس';
+  return (
+    <span className={cls}>
+      {out.length ? <>{out}<span>{unit} ده</span></> : p.movedIn > 0 ? <span>اتنقلها {n(p.movedIn)} {unit} ده</span> : <span>{carried}</span>}
+      <span className="text-soft">مستني دخل {unit}</span>
+    </span>
   );
 }
 

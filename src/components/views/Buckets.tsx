@@ -46,7 +46,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
                 <div className="text-sm text-mute">{periodLabel(data.currentPeriod, data.period)}</div>
                 <Bar value={mb.spent} max={mb.allocated} color={b.color} />
                 <div className="flex justify-between text-sm">
-                  <span className="text-mute">{b.isSavings ? 'اتحوّش للأهداف' : 'اتصرف'} <span className="num text-ink">{fmt(mb.spent)}</span></span>
+                  <span className="text-mute">{b.isSavings ? 'اتصرف أو راح للأهداف' : 'اتصرف'} <span className="num text-ink">{fmt(mb.spent)}</span></span>
                   <span className="text-mute">دخل لها <span className="num text-ink">{fmt(mb.allocated)}</span></span>
                 </div>
               </div>
