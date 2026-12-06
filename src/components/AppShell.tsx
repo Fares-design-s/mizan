@@ -60,6 +60,10 @@ export function AppShell() {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+    // A tapped notification, while the app is already open.
+    const onMessage = (e: MessageEvent) => { if (e.data?.type === 'mizan-open') location.hash = e.data.hash; };
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
   }, []);
 
   useEffect(() => installTapSound(), []);

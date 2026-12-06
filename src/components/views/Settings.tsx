@@ -9,6 +9,7 @@ import { setCalm } from '@/lib/motion';
 import { toast } from '../Toast';
 import { ask } from '../Confirm';
 import { SyncCard } from '../Account';
+import { NotifyCard } from '../NotifyCard';
 import { signOut, useSync } from '@/lib/sync';
 import { useInstall } from '../useInstall';
 import { play, setMuted, type SoundName } from '@/lib/sound';
@@ -27,6 +28,7 @@ export function Settings({ data }: { data: Data }) {
       <h1 className="text-2xl font-bold">الإعدادات</h1>
       <SyncCard />
       <InstallCard />
+      <NotifyCard data={data} />
       <SoundCard data={data} />
       <MotionCard data={data} />
       <PeriodCard data={data} />

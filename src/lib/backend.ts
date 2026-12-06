@@ -116,4 +116,6 @@ export function getBackend(): Backend | null {
   instance = test ? new HttpBackend(test) : url && key ? new SupabaseBackend(url, key) : null;
   return instance;
 }
+/** The Supabase client itself (push notifications use it). Null when sync isn't set up. */
+export const supabaseClient = () => { const b = getBackend(); return b instanceof SupabaseBackend ? b.sb : null; };
 export const syncAvailable = () => !!(process.env.NEXT_PUBLIC_TEST_BACKEND || (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY));

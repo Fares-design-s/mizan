@@ -1,6 +1,7 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { db, pkOf, setLocalChangeListener, SYNCED, untracked, type SyncedTable } from './db';
+import { disablePush, refreshPush } from './push';
 import { BackendError, getBackend, type RemoteRow, type User } from './backend';
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error' | 'needs-choice';
@@ -129,6 +130,7 @@ export async function startSync() {
   if (user && linked === user.id) {
     set({ user, status: 'idle', lastSync });
     syncNow();
+    refreshPush(user.id).catch((e) => console.warn('push', e));
   } else if (user) {
     await afterSignIn(user);
   } else {
@@ -197,6 +199,7 @@ export async function signIn(email: string, password: string, mode: 'signin' | '
 export async function signOut(wipe: boolean) {
   const b = getBackend();
   if (state.user && !wipe) await syncNow();
+  await disablePush(); // while still signed in, so the server forgets this device
   await b?.signOut();
   await meta.del('syncUser'); await meta.del('syncCursor'); await meta.del('lastSync');
   if (wipe) await wipeLocal();

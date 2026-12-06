@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { isCalm } from '@/lib/motion';
 import {
   Amphora, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, ChartColumn, Check, ChevronLeft, ChevronRight, CircleCheck, CloudCheck, CloudOff,
@@ -145,7 +146,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Rendered on <body>: inside a card it would be trapped underneath the cards that follow.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center fade-in" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-black/55 backdrop-blur-[3px] cursor-default" onClick={onClose} />
       <div className="relative w-full md:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl md:rounded-3xl surface border border-line2 p-5 md:p-6 sheet-in safe-bottom shadow-[0_-20px_60px_-20px_#000]">
@@ -156,7 +158,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
