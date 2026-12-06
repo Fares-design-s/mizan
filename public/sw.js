@@ -1,9 +1,10 @@
 /* Mizan service worker: works offline after the first visit. */
-const CACHE = 'mizan-v4';
+const CACHE = 'mizan-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  // One file that fails to load must not stop the whole worker (notifications need it running).
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(CORE.map((u) => c.add(u)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
