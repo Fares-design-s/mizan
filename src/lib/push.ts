@@ -30,49 +30,60 @@ export class PushError extends Error {}
 const DENIED = 'الإشعارات مقفولة من إعدادات المتصفح أو الموبايل. اسمح بيها لميزان وجرّب تاني.';
 const SERVER = 'السيرفر لسه مش جاهز للإشعارات. راجع خطوات الإعداد في Supabase، واتأكد إن النت شغال.';
 
+/** A browser or network step that never answers must not leave the card waiting forever. */
+async function step<T>(name: string, p: PromiseLike<T>, seconds = 20): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, no) => { timer = setTimeout(() => no(new PushError(`وقفت عند: ${name} (مفيش رد بعد ${seconds} ثانية)`)), seconds * 1000); });
+  try { return await Promise.race([p, late]); }
+  catch (e) {
+    if (e instanceof PushError) throw e;
+    throw new PushError(`وقفت عند: ${name} (${(e as Error)?.name}: ${(e as Error)?.message})`);
+  } finally { clearTimeout(timer!); }
+}
+
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   const sb = supabaseClient();
   if (!sb) throw new PushError(SERVER);
-  const { data, error } = await sb.functions.invoke('mizan-notify', { body });
-  if (error) throw new PushError(SERVER);
+  const { data, error } = await step('الاتصال بدالة mizan-notify', sb.functions.invoke('mizan-notify', { body }));
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    throw new PushError(`${SERVER} (الدالة${status ? `: ${status}` : ': مفيش رد'})`);
+  }
   return data as T;
 }
 
 async function registration() {
-  const reg = await navigator.serviceWorker.getRegistration();
-  if (!reg) await navigator.serviceWorker.register('./sw.js');
-  return navigator.serviceWorker.ready;
+  const reg = await step('قراءة خدمة الخلفية', navigator.serviceWorker.getRegistration());
+  if (!reg) await step('تسجيل خدمة الخلفية', navigator.serviceWorker.register('./sw.js'));
+  return step('تشغيل خدمة الخلفية', navigator.serviceWorker.ready);
 }
 
 const keyBytes = (b64url: string) => Uint8Array.from(atob(b64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64url.length % 4)) % 4)), (c) => c.charCodeAt(0));
 
 async function save(sub: PushSubscription, prefs: PushPrefs) {
   const j = sub.toJSON();
-  const { error } = await supabaseClient()!.rpc('mizan_push_save', {
+  const { error } = await step('حفظ الجهاز في قاعدة البيانات', supabaseClient()!.rpc('mizan_push_save', {
     p_endpoint: sub.endpoint, p_p256dh: j.keys!.p256dh, p_auth: j.keys!.auth,
     p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo', p_prefs: prefs,
-  });
-  if (error) throw new PushError(SERVER);
+  }));
+  if (error) throw new PushError(`${SERVER} (قاعدة البيانات: ${error.message})`);
 }
 
 async function subscribe(): Promise<PushSubscription> {
   const { publicKey } = await call<{ publicKey: string }>({ action: 'key' });
   const reg = await registration();
   const key = keyBytes(publicKey);
-  let sub = await reg.pushManager.getSubscription();
+  let sub = await step('قراءة اشتراك الإشعارات', reg.pushManager.getSubscription());
   // A subscription made with another server key can't be used.
   const old = sub?.options?.applicationServerKey;
   if (sub && old && new Uint8Array(old).join() !== key.join()) { await sub.unsubscribe(); sub = null; }
-  return sub ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  return sub ?? step('الاشتراك في خدمة إشعارات المتصفح', reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), 30);
 }
 
 /** Must be called from a tap: the browser only shows the permission question then. */
 export async function enablePush(userId: string, prefs: PushPrefs = ALL_ON) {
-  if ((await Notification.requestPermission()) !== 'granted') throw new PushError(DENIED);
-  let sub: PushSubscription;
-  try { sub = await subscribe(); } catch (e) {
-    throw e instanceof PushError ? e : new PushError('المتصفح ماقدرش يشغل الإشعارات. جرّب تاني، أو من متصفح Chrome أو Safari.');
-  }
+  if ((await step('إذن الإشعارات', Notification.requestPermission(), 40)) !== 'granted') throw new PushError(DENIED);
+  const sub = await subscribe();
   await save(sub, prefs);
   await db.meta.put({ key: 'push', value: { endpoint: sub.endpoint, userId, prefs } satisfies PushInfo });
 }
