@@ -58,7 +58,7 @@ export function NotifyCard({ data }: { data: Data }) {
             {PUSH_TYPES.map((t) => (
               <div key={t.id} className="flex items-center justify-between gap-4 py-3 border-b border-raise">
                 <span className="flex flex-col"><span className="text-[15px]">{t.label}</span><span className="text-xs text-mute">{t.hint}</span></span>
-                <Switch on={info.prefs[t.id]} label={t.label} onChange={() => { if (!busy) act(() => setPushPrefs(info, { ...info.prefs, [t.id]: !info.prefs[t.id] })); }} />
+                <Switch on={info.prefs[t.id] !== false} label={t.label} onChange={() => { if (!busy) act(() => setPushPrefs(info, { ...info.prefs, [t.id]: info.prefs[t.id] === false })); }} />
               </div>
             ))}
           </div>

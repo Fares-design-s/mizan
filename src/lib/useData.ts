@@ -9,16 +9,16 @@ const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + x.amount, 0);
 
 export function useData() {
   const raw = useLiveQuery(async () => {
-    const [wallets, buckets, incomes, allocations, expenses, categories, transfers, moves, goals, deposits, wishes, settings, meta] = await Promise.all([
+    const [wallets, buckets, incomes, allocations, expenses, categories, transfers, moves, goals, deposits, wishes, recurring, challenges, settings, meta] = await Promise.all([
       db.wallets.toArray(), db.buckets.orderBy('order').toArray(), db.incomes.toArray(), db.allocations.toArray(),
       db.expenses.toArray(), db.categories.toArray(), db.transfers.toArray(), db.moves.toArray(), db.goals.toArray(),
-      db.deposits.toArray(), db.wishes.toArray(), db.settings.toArray(), db.meta.toArray(),
+      db.deposits.toArray(), db.wishes.toArray(), db.recurring.toArray(), db.challenges.toArray(), db.settings.toArray(), db.meta.toArray(),
     ]);
     const byAge = <T extends { createdAt?: number; name: string }>(xs: T[]) => xs.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0) || a.name.localeCompare(b.name, 'ar'));
     return {
       wallets: byAge(live(wallets)), buckets: live(buckets).map((b) => ({ ...b, color: JAR_COLOR[b.id] ?? b.color })), incomes: live(incomes), allocations: live(allocations), expenses: live(expenses),
       categories: byAge(live(categories)), transfers: live(transfers), moves: live(moves), goals: live(goals), deposits: live(deposits),
-      wishes: live(wishes), settings: live(settings), meta,
+      wishes: live(wishes), recurring: live(recurring).sort((a, b) => a.nextDate.localeCompare(b.nextDate)), challenges: live(challenges), settings: live(settings), meta,
     };
   }, []);
 

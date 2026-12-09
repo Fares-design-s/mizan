@@ -126,6 +126,16 @@ function jarNotes(d: Record<string, Row[]>, today: string): Note[] {
   return notes;
 }
 
+const shiftISO = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/** Bills charged tomorrow. Worked out from the schedule (not the saved next date), which only moves when the app is opened. */
+function recurringNotes(rows: Row[], today: string): Note[] {
+  const tomorrow = shiftISO(today, 1);
+  return rows.filter((r) => r.active !== false && (r.cadence === 'weekly' ? weekday(tomorrow) === r.day : Number(tomorrow.slice(8)) === Math.min(28, r.day)))
+    // A bill made today for tomorrow still counts; one made for today does not.
+    .map((r) => ({ key: `rec:${r.id}:${tomorrow}`, title: 'بكرة ميعاد مصروف متكرر', body: `"${String(r.name).slice(0, 60)}" هيتسجل بكرة. جهّز الفلوس.`, url: './#buckets' }));
+}
+
 async function dueFor(sub: Sub, sent: Set<string>): Promise<Note[]> {
   const { today, hour, ms } = localNow(sub.tz);
   const on = (k: string) => sub.prefs?.[k] !== false;
@@ -149,6 +159,23 @@ async function dueFor(sub: Sub, sent: Set<string>): Promise<Note[]> {
     const { count, error } = await q;
     if (error) throw new Error(error.message);
     if (count) notes.push(...jarNotes(await records(sub.user_id, ['buckets', 'incomes', 'allocations', 'expenses', 'moves', 'settings']), today));
+  }
+
+  if (on('recurring')) {
+    const { recurring } = await records(sub.user_id, ['recurring']);
+    notes.push(...recurringNotes(recurring, today));
+  }
+
+  // First day of a new period: the summary of the one that just ended is ready.
+  if (on('summary') && hour < 14 && !sent.has(`sum:${today}`)) {
+    const d = await records(sub.user_id, ['settings', 'incomes', 'expenses']);
+    const P = periodOf(d.settings);
+    const isFirst = P.type === 'week' ? weekday(today) === P.startDay : today.endsWith('-01');
+    const prev = periodKey(shiftISO(today, -1), P);
+    const hadActivity = [...d.incomes.filter((i) => i.kind !== 'opening'), ...d.expenses].some((r) => periodKey(r.date, P) === prev);
+    if (isFirst && hadActivity) {
+      notes.push({ key: `sum:${today}`, title: P.type === 'week' ? 'ملخص الأسبوع اللي فات جاهز' : 'ملخص الشهر اللي فات جاهز', body: 'شوف صرفت إزاي وحوّشت كام.', url: './#summary' });
+    }
   }
 
   const payTime = on('payday') && hour >= 10 && hour < 14;

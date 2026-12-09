@@ -17,13 +17,17 @@ export interface Wallet extends Synced { id: string; name: string; type: WalletT
 export interface Bucket extends Synced { id: string; name: string; percent: number; color: string; order: number; isSavings?: boolean }
 export interface Income extends Synced { id: string; amount: number; source: string; walletId: string; date: string; note?: string; kind: 'normal' | 'opening'; createdAt: number }
 export interface Allocation extends Synced { id: string; incomeId: string; bucketId: string; amount: number; date: string }
-export interface Expense extends Synced { id: string; amount: number; categoryId: string; bucketId: string; walletId: string; priority: Priority; note?: string; date: string; createdAt: number; /** Set when bought from the wishlist after the 48-hour wait. */ fromWish?: string }
+export interface Expense extends Synced { id: string; amount: number; categoryId: string; bucketId: string; walletId: string; priority: Priority; note?: string; date: string; createdAt: number; /** Set when bought from the wishlist after the 48-hour wait. */ fromWish?: string; /** Set when the app added it from a recurring bill. */ recurringId?: string }
 export interface Category extends Synced { id: string; name: string; bucketId: string; priority: Priority; archived?: boolean; createdAt?: number }
 export interface Transfer extends Synced { id: string; fromWallet: string; toWallet: string; amount: number; fee: number; date: string; note?: string; createdAt: number }
 export interface BucketMove extends Synced { id: string; fromBucket: string; toBucket: string; amount: number; date: string; kind: 'cover' | 'loan' | 'repay' | 'sweep'; createdAt: number }
 export interface Goal extends Synced { id: string; name: string; target: number; deadline?: string; createdAt: number; done?: boolean }
 export interface GoalDeposit extends Synced { id: string; goalId: string; amount: number; date: string; createdAt: number }
 export interface Wish extends Synced { id: string; name: string; price: number; categoryId?: string; addedAt: number; coolUntil: number; status: 'waiting' | 'bought' | 'cancelled'; resolvedAt?: number }
+/** A bill that repeats (rent, subscriptions…). The app adds the expense by itself on each due date. */
+export interface Recurring extends Synced { id: string; name: string; amount: number; categoryId: string; bucketId: string; walletId: string; priority: Priority; cadence: 'monthly' | 'weekly'; /** day of month (1-28) or weekday (0-6) */ day: number; /** next date an expense will be added */ nextDate: string; active?: boolean; createdAt: number }
+/** A small challenge: spend nothing on something, or stay under a cap, between two dates. */
+export interface Challenge extends Synced { id: string; name: string; kind: 'nospend' | 'cap'; categoryId?: string; /** with no category: 'p4' = the "neither important nor urgent" purchases, otherwise everything */ scope?: 'p4' | 'all'; limit?: number; startDate: string; endDate: string; status: 'active' | 'won' | 'lost'; createdAt: number; settledAt?: number }
 /** Synced app settings (split preset, income period, onboarding done). */
 export interface Setting extends Synced { key: string; value: unknown }
 /** Device-only values (PIN, last backup, sync cursor). Never synced. */
@@ -41,6 +45,8 @@ export class MizanDB extends Dexie {
   goals!: Table<Goal, string>;
   deposits!: Table<GoalDeposit, string>;
   wishes!: Table<Wish, string>;
+  recurring!: Table<Recurring, string>;
+  challenges!: Table<Challenge, string>;
   settings!: Table<Setting, string>;
   meta!: Table<Meta, string>;
 
@@ -61,12 +67,13 @@ export class MizanDB extends Dexie {
       settings: 'key, _dirty',
       meta: 'key',
     });
+    this.version(2).stores({ recurring: 'id, nextDate, _dirty', challenges: 'id, status, _dirty' });
   }
 }
 
 export const db = new MizanDB();
 
-export const SYNCED = ['wallets', 'buckets', 'incomes', 'allocations', 'expenses', 'categories', 'transfers', 'moves', 'goals', 'deposits', 'wishes', 'settings'] as const;
+export const SYNCED = ['wallets', 'buckets', 'incomes', 'allocations', 'expenses', 'categories', 'transfers', 'moves', 'goals', 'deposits', 'wishes', 'recurring', 'challenges', 'settings'] as const;
 export type SyncedTable = (typeof SYNCED)[number];
 export const pkOf = (tbl: SyncedTable) => (tbl === 'settings' ? 'key' : 'id');
 

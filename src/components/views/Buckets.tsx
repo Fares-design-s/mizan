@@ -7,6 +7,7 @@ import { Bar, Button, Card, Dot, Field, inputCls, Money, Sheet } from '../ui';
 import { toast } from '../Toast';
 import type { View } from '../AppShell';
 import { JarBadge } from '../Insights';
+import { RecurringCard } from '../Plans';
 
 export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
   const savings = data.buckets.find((b) => b.isSavings);
@@ -71,6 +72,8 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
           );
         })}
       </div>
+
+      <RecurringCard data={data} />
 
       <SweepSheet data={data} bucketId={sweep} onClose={() => setSweep(null)} />
       <RepaySheet data={data} open={repay} onClose={() => setRepay(false)} />

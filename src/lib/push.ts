@@ -11,12 +11,14 @@ export const PUSH_TYPES = [
   { id: 'wishes', label: 'قائمة الرغبات', hint: 'لما الـ 48 ساعة تخلص على حاجة' },
   { id: 'payday', label: 'يوم القبض', hint: 'الساعة 10 الصبح لو لسه ماسجلتش الدخل' },
   { id: 'daily', label: 'تفكير يومي', hint: 'الساعة 9 بالليل لو ماسجلتش حاجة النهارده' },
+  { id: 'recurring', label: 'مصروفات متكررة', hint: 'قبل ميعاد أي مصروف متكرر بيوم' },
+  { id: 'summary', label: 'ملخص الفترة', hint: 'أول يوم في الأسبوع أو الشهر الجديد' },
 ] as const;
 export type PushType = (typeof PUSH_TYPES)[number]['id'];
 export type PushPrefs = Record<PushType, boolean>;
 export type PushInfo = { endpoint: string; userId: string; prefs: PushPrefs };
 
-export const ALL_ON: PushPrefs = { jars: true, wishes: true, payday: true, daily: true };
+export const ALL_ON: PushPrefs = { jars: true, wishes: true, payday: true, daily: true, recurring: true, summary: true };
 
 export type PushSupport = 'ok' | 'ios-install' | 'unsupported';
 export function pushSupport(): PushSupport {

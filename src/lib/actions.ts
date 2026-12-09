@@ -1,4 +1,5 @@
-import { db, live, SYNCED, uid, type Bucket, type Category, type Expense, type Income, type Priority, type Wallet, type WalletType } from './db';
+import { db, live, SYNCED, uid, type Bucket, type Category, type Challenge, type Expense, type Income, type Priority, type Recurring, type Wallet, type WalletType } from './db';
+import { advance, firstDue, recurringExpenseId } from './plans';
 import { allocate, type Period, todayISO } from './money';
 import { convertBackup } from './migrate';
 
@@ -135,6 +136,51 @@ export const addWish = (name: string, price: number, categoryId?: string) =>
   db.wishes.add({ id: uid(), name, price, categoryId, addedAt: Date.now(), coolUntil: Date.now() + COOL_MS, status: 'waiting' });
 export const resolveWish = (id: string, status: 'bought' | 'cancelled') => db.wishes.update(id, { status, resolvedAt: Date.now() });
 export const deleteWish = (id: string) => db.wishes.update(id, { deleted: 1 });
+
+/* ---------- recurring bills ---------- */
+
+export type RecurringInput = Omit<Recurring, 'id' | 'createdAt' | 'nextDate' | 'updatedAt' | '_dirty' | 'deleted'>;
+
+export async function saveRecurring(r: RecurringInput, editId?: string) {
+  if (editId) {
+    const cur = await db.recurring.get(editId);
+    // Changing the schedule restarts it from the next matching day; otherwise keep the date it was on.
+    const same = cur && cur.cadence === r.cadence && cur.day === r.day;
+    await db.recurring.update(editId, { ...r, nextDate: same ? cur.nextDate : firstDue(r.cadence, r.day) });
+  } else await db.recurring.add({ ...r, id: uid(), nextDate: firstDue(r.cadence, r.day), createdAt: Date.now() });
+}
+export const deleteRecurring = (id: string) => db.recurring.update(id, { deleted: 1 });
+
+/** Adds an expense for every bill that fell due since the app was last opened. Returns their names. */
+export async function runRecurring(today = todayISO()): Promise<string[]> {
+  const due = live(await db.recurring.toArray()).filter((r) => r.active !== false && r.nextDate <= today);
+  const added: string[] = [];
+  if (!due.length) return added;
+  await db.transaction('rw', db.recurring, db.expenses, async () => {
+    for (const r of due) {
+      let d = r.nextDate;
+      for (let i = 0; i < 24 && d <= today; i++) {
+        const id = recurringExpenseId(r.id, d);
+        if (!(await db.expenses.get(id))) {
+          await db.expenses.add({ id, amount: r.amount, categoryId: r.categoryId, bucketId: r.bucketId, walletId: r.walletId, priority: r.priority, note: r.name, date: d, createdAt: Date.now(), recurringId: r.id });
+          added.push(r.name);
+        }
+        d = advance(r, d);
+      }
+      // A very old bill skips ahead instead of adding two years of expenses.
+      while (d <= today) d = advance(r, d);
+      await db.recurring.update(r.id, { nextDate: d });
+    }
+  });
+  return added;
+}
+
+/* ---------- challenges ---------- */
+
+export type ChallengeInput = Pick<Challenge, 'name' | 'kind' | 'categoryId' | 'scope' | 'limit' | 'startDate' | 'endDate'>;
+export const addChallenge = (c: ChallengeInput) => db.challenges.add({ ...c, id: uid(), status: 'active', createdAt: Date.now() });
+export const deleteChallenge = (id: string) => db.challenges.update(id, { deleted: 1 });
+export const settleChallenge = (id: string, status: 'won' | 'lost') => db.challenges.update(id, { status, settledAt: Date.now() });
 
 /* ---------- wallets & categories ---------- */
 

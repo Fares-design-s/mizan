@@ -9,8 +9,9 @@ import type { View } from '../AppShell';
 import { JarAlerts, JarBadge, PaceCard, StreakCard } from '../Insights';
 import { pace, pctText } from '@/lib/insights';
 import { HangingJars } from '../HangingJars';
+import { AllowanceCard, ChallengesCard, SummaryBanner } from '../Plans';
 
-export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: QuickAddInit) => void; go: (v: View) => void }) {
+export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; openAdd: (i: QuickAddInit) => void; go: (v: View) => void; openSummary: () => void }) {
   const m = data.thisPeriod;
   const prev = data.prevPeriod;
   const P = data.period;
@@ -55,7 +56,9 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
         </div>
       </header>
 
+      <SummaryBanner data={data} onOpen={openSummary} />
       <JarAlerts data={data} go={go} />
+      <AllowanceCard data={data} />
 
       <Card className="overflow-hidden" title={<span className="inline-flex items-center gap-2.5"><Icon name="jars" size={22} className="text-accent" />حصصك</span>} action={data.lastIncome && (
         <div className="hidden sm:flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-full bg-raise text-[13px] text-soft">
@@ -86,6 +89,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
         <StreakCard data={data} />
         <PaceCard data={data} />
       </div>
+      <ChallengesCard data={data} />
 
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">

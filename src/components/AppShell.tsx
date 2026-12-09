@@ -20,7 +20,9 @@ import { Settings } from './views/Settings';
 import { fmt, todayISO } from '@/lib/money';
 import { installTapSound, setMuted } from '@/lib/sound';
 import { daysText, jarUsage, pctText, LEVEL_RANK, streak, type JarLevel } from '@/lib/insights';
-import { getMeta, setMeta } from '@/lib/actions';
+import { getMeta, setMeta, runRecurring, settleChallenge } from '@/lib/actions';
+import { settleable } from '@/lib/plans';
+import { SummarySheet } from './Plans';
 import { migrateOldDb } from '@/lib/migrate';
 import { startSync } from '@/lib/sync';
 import { ChoiceDialog, SyncBadge } from './Account';
@@ -42,12 +44,14 @@ export function AppShell() {
   const [add, setAdd] = useState<QuickAddInit | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [ready, setReady] = useState(false);
+  const [summary, setSummary] = useState(false);
 
   useEffect(() => { migrateOldDb().catch((e) => console.warn('migration', e)).finally(() => { setReady(true); startSync().catch((e) => console.warn('sync', e)); }); }, []);
 
   useEffect(() => {
     const read = () => {
       const h = location.hash.slice(1);
+      if (h === 'summary') { history.replaceState(null, '', location.pathname); setSummary(true); setView('home'); return; }
       if (h === 'add-expense') { history.replaceState(null, '', location.pathname); setAdd({ mode: 'expense' }); setView('home'); return; }
       setView(isView(h) ? h : 'home'); window.scrollTo(0, 0);
     };
@@ -91,6 +95,35 @@ export function AppShell() {
         else toast(`حصة ${name} خلصت`, 'danger', u.available < 0 ? `بقت بالسالب ${fmt(Math.abs(u.available))} ج.م` : 'أي مصروف جاي منها هيحتاج تغطية من حصة تانية');
       }, 450);
     }
+  }, [data, active]);
+
+  // Bills that fell due since the app was last open become expenses; challenges that ended get their result.
+  useEffect(() => {
+    if (!active) return;
+    const run = async () => {
+      const names = await runRecurring();
+      if (names.length) toast(names.length === 1 ? `اتسجل ${names[0]}` : `اتسجلوا ${names.length} مصروفات متكررة`, 'ok', names.length > 1 ? names.slice(0, 3).join('، ') : 'مصروف متكرر');
+    };
+    run().catch((e) => console.warn('recurring', e));
+    const onVis = () => { if (document.visibilityState === 'visible') run().catch(() => {}); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [active]);
+
+  const settling = useRef(false);
+  useEffect(() => {
+    if (!data || !active || settling.current) return;
+    const todo = settleable(data);
+    if (!todo.length) return;
+    settling.current = true;
+    (async () => {
+      for (const { c, status } of todo) await settleChallenge(c.id, status);
+      const won = todo.filter((t) => t.status === 'won'), lost = todo.filter((t) => t.status === 'lost');
+      setTimeout(() => {
+        if (won.length) { toast(won.length === 1 ? `كسبت تحدي "${won[0].c.name}"` : `كسبت ${won.length} تحديات`, 'party', 'التزامك بيفرق. كمّل'); celebrate(); }
+        else if (lost.length) toast(`التحدي "${lost[0].c.name}" فاتك`, 'warn', 'ماتزعلش، ابدأ واحد جديد');
+      }, 600);
+    })().finally(() => { settling.current = false; });
   }, [data, active]);
 
   // Celebrate streak milestones once per streak.
@@ -172,7 +205,7 @@ export function AppShell() {
           </a>
         )}
         <div key={view} className="contents">
-        {view === 'home' && <Dashboard data={data} openAdd={openAdd} go={go} />}
+        {view === 'home' && <Dashboard data={data} openAdd={openAdd} go={go} openSummary={() => setSummary(true)} />}
         {view === 'activity' && <Activity data={data} openAdd={openAdd} />}
         {view === 'buckets' && <Buckets data={data} go={go} />}
         {view === 'goals' && <Goals data={data} openAdd={openAdd} />}
@@ -205,6 +238,7 @@ export function AppShell() {
         </div>
       </nav>
 
+      <SummarySheet data={data} open={summary} onClose={() => setSummary(false)} />
       <QuickAdd init={add} onClose={() => setAdd(null)} data={data} />
       <ChoiceDialog />
       <ConfirmHost />
