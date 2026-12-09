@@ -23,6 +23,7 @@ import { daysText, jarUsage, pctText, LEVEL_RANK, streak, type JarLevel } from '
 import { getMeta, setMeta, runRecurring, settleChallenge } from '@/lib/actions';
 import { settleable } from '@/lib/plans';
 import { SummarySheet } from './Plans';
+import { SmsImport } from './SmsImport';
 import { migrateOldDb } from '@/lib/migrate';
 import { startSync } from '@/lib/sync';
 import { ChoiceDialog, SyncBadge } from './Account';
@@ -45,8 +46,19 @@ export function AppShell() {
   const [unlocked, setUnlocked] = useState(false);
   const [ready, setReady] = useState(false);
   const [summary, setSummary] = useState(false);
+  const [sms, setSms] = useState<string | null>(null);
 
   useEffect(() => { migrateOldDb().catch((e) => console.warn('migration', e)).finally(() => { setReady(true); startSync().catch((e) => console.warn('sync', e)); }); }, []);
+
+  // A message shared to the app from the phone's messages app, or the "from a message" buttons.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n\n');
+    if (shared) { setSms(shared); history.replaceState(null, '', location.pathname + location.hash); }
+    const open = () => setSms('');
+    window.addEventListener('mizan-sms', open);
+    return () => window.removeEventListener('mizan-sms', open);
+  }, []);
 
   useEffect(() => {
     const read = () => {
@@ -238,6 +250,7 @@ export function AppShell() {
         </div>
       </nav>
 
+      <SmsImport data={data} text={sms} onClose={() => setSms(null)} />
       <SummarySheet data={data} open={summary} onClose={() => setSummary(false)} />
       <QuickAdd init={add} onClose={() => setAdd(null)} data={data} />
       <ChoiceDialog />

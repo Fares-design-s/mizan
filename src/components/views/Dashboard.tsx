@@ -50,9 +50,10 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
           {weekly && <p className="text-soft text-sm">{periodLabel(data.currentPeriod, P)}</p>}
           <p className="text-mute">{m.income ? `صارف ${pctText(spentPct)} من دخلك ${unit} ده` : `سجّل أول دخل ${unit} ده عشان يتقسم على الحصص`}</p>
         </div>
-        <div className="hidden md:flex gap-3">
-          <Button onClick={() => openAdd({ mode: 'expense' })}><Icon name="plus" size={18} />سجّل مصروف</Button>
-          <Button variant="primary" onClick={() => openAdd({ mode: 'income' })}><Icon name="plus" size={18} />سجّل دخل</Button>
+        <div className="flex flex-wrap gap-3 w-full md:w-auto">
+          <Button onClick={() => window.dispatchEvent(new Event('mizan-sms'))}><Icon name="download" size={18} />من رسالة</Button>
+          <Button className="hidden md:inline-flex" onClick={() => openAdd({ mode: 'expense' })}><Icon name="plus" size={18} />سجّل مصروف</Button>
+          <Button className="hidden md:inline-flex" variant="primary" onClick={() => openAdd({ mode: 'income' })}><Icon name="plus" size={18} />سجّل دخل</Button>
         </div>
       </header>
 

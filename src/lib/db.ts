@@ -15,11 +15,11 @@ interface Synced { updatedAt?: number; _dirty?: 0 | 1; deleted?: 0 | 1 }
 
 export interface Wallet extends Synced { id: string; name: string; type: WalletType; opening: number; archived?: boolean; createdAt?: number }
 export interface Bucket extends Synced { id: string; name: string; percent: number; color: string; order: number; isSavings?: boolean }
-export interface Income extends Synced { id: string; amount: number; source: string; walletId: string; date: string; note?: string; kind: 'normal' | 'opening'; createdAt: number }
+export interface Income extends Synced { id: string; amount: number; source: string; walletId: string; date: string; note?: string; kind: 'normal' | 'opening'; createdAt: number; /** Operation number from a wallet message, so the same message isn't logged twice. */ ref?: string }
 export interface Allocation extends Synced { id: string; incomeId: string; bucketId: string; amount: number; date: string }
-export interface Expense extends Synced { id: string; amount: number; categoryId: string; bucketId: string; walletId: string; priority: Priority; note?: string; date: string; createdAt: number; /** Set when bought from the wishlist after the 48-hour wait. */ fromWish?: string; /** Set when the app added it from a recurring bill. */ recurringId?: string }
+export interface Expense extends Synced { id: string; amount: number; categoryId: string; bucketId: string; walletId: string; priority: Priority; note?: string; date: string; createdAt: number; /** Set when bought from the wishlist after the 48-hour wait. */ fromWish?: string; /** Set when the app added it from a recurring bill. */ recurringId?: string; ref?: string }
 export interface Category extends Synced { id: string; name: string; bucketId: string; priority: Priority; archived?: boolean; createdAt?: number }
-export interface Transfer extends Synced { id: string; fromWallet: string; toWallet: string; amount: number; fee: number; date: string; note?: string; createdAt: number }
+export interface Transfer extends Synced { id: string; fromWallet: string; toWallet: string; amount: number; fee: number; date: string; note?: string; createdAt: number; ref?: string }
 export interface BucketMove extends Synced { id: string; fromBucket: string; toBucket: string; amount: number; date: string; kind: 'cover' | 'loan' | 'repay' | 'sweep'; createdAt: number }
 export interface Goal extends Synced { id: string; name: string; target: number; deadline?: string; createdAt: number; done?: boolean }
 export interface GoalDeposit extends Synced { id: string; goalId: string; amount: number; date: string; createdAt: number }

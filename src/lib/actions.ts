@@ -115,8 +115,8 @@ export async function saveExpense(
 export const deleteExpense = (id: string) => db.expenses.update(id, { deleted: 1 });
 export const deleteTransfer = (id: string) => db.transfers.update(id, { deleted: 1 });
 
-export const saveTransfer = (fromWallet: string, toWallet: string, amount: number, fee: number, date: string, note?: string) =>
-  db.transfers.add({ id: uid(), fromWallet, toWallet, amount, fee, date, note, createdAt: Date.now() });
+export const saveTransfer = (fromWallet: string, toWallet: string, amount: number, fee: number, date: string, note?: string, ref?: string) =>
+  db.transfers.add({ id: uid(), fromWallet, toWallet, amount, fee, date, note, createdAt: Date.now(), ref });
 
 export const moveBetweenBuckets = (fromBucket: string, toBucket: string, amount: number, kind: 'repay' | 'sweep' | 'cover') =>
   db.moves.add({ id: uid(), fromBucket, toBucket, amount, date: todayISO(), kind, createdAt: Date.now() });
