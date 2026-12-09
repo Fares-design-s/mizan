@@ -79,7 +79,7 @@ export function Reports({ data }: { data: Data }) {
           <p className="text-sm text-mute">الهدف إن "لا مهم ولا ضروري" يفضل أقل من 10% من مصروفك.</p>
         </Card>
 
-        <Card title="الجرار: اللي دخل واللي اتصرف">
+        <Card title="الحصص: اللي دخل واللي اتصرف">
           {s.byBucket.map(({ bucket, allocated, spent }) => (
             <div key={bucket.id} className="flex flex-col gap-1.5">
               <div className="flex justify-between text-sm"><span className="inline-flex items-center gap-2"><Dot color={bucket.color} />{bucket.name}</span><span className="num text-soft">{fmt(spent)} / {fmt(allocated)}</span></div>

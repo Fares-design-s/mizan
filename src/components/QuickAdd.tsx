@@ -137,8 +137,8 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
           })}
         </div>
       </Field>
-      <Field label="من جرة" group>
-        <Chips label="الجرة" value={bucketId} onChange={setBucketId}
+      <Field label="من حصة" group>
+        <Chips label="الحصة" value={bucketId} onChange={setBucketId}
           options={data.buckets.map((b) => ({ value: b.id, color: b.color, label: <span className="inline-flex items-center gap-1.5"><Dot color={b.color} />{b.name} · <span className="num text-mute">{fmt(data.bucketStats(b).available)}</span></span> }))} />
       </Field>
       <WalletChips data={data} value={walletId} onChange={setWalletId} />
@@ -149,16 +149,16 @@ function ExpenseForm({ data, init, onDone }: { data: Data; init: Extract<QuickAd
 
       {shortage > 0 && (
         <div className="rounded-2xl border border-[#4A3B17] bg-[#231D0E] p-4 flex flex-col gap-3">
-          <div className="text-sm"><b>جرة {bucket?.name}</b> فيها <span className="num">{fmt(Math.max(0, available))}</span> بس، والناقص <b className="num">{fmt(shortage)}</b> ج.م. تعمل إيه؟</div>
+          <div className="text-sm"><b>حصة {bucket?.name}</b> فيها <span className="num">{fmt(Math.max(0, available))}</span> بس، والناقص <b className="num">{fmt(shortage)}</b> ج.م. تعمل إيه؟</div>
           <div className="flex flex-col gap-2">
-            {canWants && <Button variant={cover === 'wants' ? 'soft' : 'ghost'} onClick={() => setCover('wants')} className={cover === 'wants' ? 'ring-1 ring-wants' : ''}>اسحب الفرق من جرة الرغبات</Button>}
+            {canWants && <Button variant={cover === 'wants' ? 'soft' : 'ghost'} onClick={() => setCover('wants')} className={cover === 'wants' ? 'ring-1 ring-wants' : ''}>اسحب الفرق من حصة الرغبات</Button>}
             {canLoan && (
               <Button variant={cover === 'loan' ? 'soft' : 'ghost'} className={cover === 'loan' ? 'ring-1 ring-danger' : ''}
                 onClick={() => { setCover('loan'); setLoanConfirm((n) => (cover === 'loan' ? n + 1 : 0)); }}>
                 {cover === 'loan' && loanConfirm >= 1 ? <><Icon name="check" size={18} />سلفة من الادخار (لازم ترجعها)</> : cover === 'loan' ? 'اضغط تاني للتأكيد: سلفة من الادخار' : 'سلفة من الادخار'}
               </Button>
             )}
-            <Button variant={cover === 'negative' ? 'soft' : 'ghost'} onClick={() => setCover('negative')} className={cover === 'negative' ? 'ring-1 ring-mute' : ''}>سجّل عادي والجرة تبقى بالسالب</Button>
+            <Button variant={cover === 'negative' ? 'soft' : 'ghost'} onClick={() => setCover('negative')} className={cover === 'negative' ? 'ring-1 ring-mute' : ''}>سجّل عادي والحصة تبقى بالسالب</Button>
           </div>
         </div>
       )}
@@ -199,7 +199,7 @@ function IncomeForm({ data, edit, onDone }: { data: Data; edit?: Income; onDone:
   const save = async () => {
     if (!valid) return;
     await saveIncome({ amount: p, source: source.trim(), walletId, date, note: note.trim() || undefined }, edit?.id);
-    toast(edit ? 'اتعدل الدخل واتقسم من جديد' : `اتسجل دخل ${fmt(p)} واتقسم على الجرار`, 'income',
+    toast(edit ? 'اتعدل الدخل واتقسم من جديد' : `اتسجل دخل ${fmt(p)} واتقسم على الحصص`, 'income',
       data.buckets.map((b) => `${b.name.split(' ')[0]} ${fmt(parts.find((x) => x.bucketId === b.id)?.amount ?? 0)}`).join(' · '));
     onDone();
   };

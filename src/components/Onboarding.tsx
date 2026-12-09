@@ -51,7 +51,7 @@ export function Onboarding() {
           <div className="flex flex-col gap-5 fade-in">
             <div>
               <h1 className="text-3xl font-bold leading-snug">اعرف فلوسك رايحة فين وجاية منين</h1>
-              <p className="text-mute mt-3 leading-relaxed">أي دخل بيتقسم لوحده على 3 جرار، وكل مصروف بتحدد أولويته، والحاجات اللي مش مهمة بتستنى 48 ساعة قبل ما تشتريها.</p>
+              <p className="text-mute mt-3 leading-relaxed">أي دخل بيتقسم لوحده على 3 حصص، وكل مصروف بتحدد أولويته، والحاجات اللي مش مهمة بتستنى 48 ساعة قبل ما تشتريها.</p>
             </div>
             <ul className="flex flex-col gap-3 text-sm">
               {['بياناتك على جهازك بس، من غير حساب ولا سيرفر', 'بيشتغل من غير نت', 'مجاني بالكامل'].map((t) => (
@@ -94,7 +94,7 @@ export function Onboarding() {
             {total > 0 && (
               <label className="flex items-start gap-3 rounded-2xl bg-panel border border-line p-4 cursor-pointer">
                 <input type="checkbox" checked={splitOpening} onChange={(e) => setSplitOpening(e.target.checked)} className="mt-1 size-5 accent-[#F4BE38]" />
-                <span className="text-sm"><b>قسّم رصيدي الحالي (<span className="num">{fmt(total)}</span> ج.م) على الجرار كمان</b><br /><span className="text-mute">لو شلتها، الجرار هتبدأ من صفر وتتملي من الدخل الجاي بس.</span></span>
+                <span className="text-sm"><b>قسّم رصيدي الحالي (<span className="num">{fmt(total)}</span> ج.م) على الحصص كمان</b><br /><span className="text-mute">لو شلتها، الحصص هتبدأ من صفر وتتملي من الدخل الجاي بس.</span></span>
               </label>
             )}
             <div className="flex gap-3">
@@ -108,7 +108,7 @@ export function Onboarding() {
           <div className="flex flex-col gap-5 fade-in">
             <div>
               <h1 className="text-2xl font-bold">دخلك بييجي إمتى؟</h1>
-              <p className="text-mute mt-2 text-sm">لو بتقبض كل أسبوع، الداشبورد والتقارير هتتحسب أسبوع بأسبوع. وأي دخل بيتقسم على الجرار أول ما تسجله في الحالتين.</p>
+              <p className="text-mute mt-2 text-sm">لو بتقبض كل أسبوع، الداشبورد والتقارير هتتحسب أسبوع بأسبوع. وأي دخل بيتقسم على الحصص أول ما تسجله في الحالتين.</p>
             </div>
             <PeriodChooser value={period} onChange={setPeriod} />
             <div className="flex gap-3">

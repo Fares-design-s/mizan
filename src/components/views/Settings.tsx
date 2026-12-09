@@ -110,7 +110,7 @@ function MotionCard({ data }: { data: Data }) {
           <span className={`size-10 rounded-xl flex items-center justify-center ${on ? 'bg-accent/15 text-accent' : 'bg-raise text-mute'}`}><Icon name="motion" size={20} /></span>
           <div className="flex flex-col">
             <span className="font-semibold">{on ? 'التأثيرات شغالة' : 'وضع هادي'}</span>
-            <span className="text-xs text-mute">الخلفية المتحركة، والجرار المتعلقة، وتأثيرات الماوس · للجهاز ده بس</span>
+            <span className="text-xs text-mute">الخلفية المتحركة، والحصص المتعلقة، وتأثيرات الماوس · للجهاز ده بس</span>
           </div>
         </div>
         <Switch on={on} label="الحركة والتأثيرات" onChange={async () => { setCalm(on); await setMeta('calmMotion', on); }} />
@@ -242,7 +242,7 @@ function WalletSheet({ data, wallet, onClose }: { data: Data; wallet: WalletDraf
         <Field label="الاسم"><input value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} placeholder="مثلًا: إنستاباي" className={inputCls} /></Field>
         <Field label="النوع" group><Chips label="النوع" value={w.type} onChange={(type) => setW({ ...w, type })} options={WTYPES} /></Field>
         {isNew ? (
-          <Field label="الرصيد اللي فيها دلوقتي" hint="الفلوس اللي فيها قبل ما تبدأ تسجلها في ميزان (مش بتتقسم على الجرار)">
+          <Field label="الرصيد اللي فيها دلوقتي" hint="الفلوس اللي فيها قبل ما تبدأ تسجلها في ميزان (مش بتتقسم على الحصص)">
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className={inputCls + ' num text-right'} />
           </Field>
         ) : (
@@ -252,7 +252,7 @@ function WalletSheet({ data, wallet, onClose }: { data: Data; wallet: WalletDraf
         )}
         {!isNew && typed !== null && typed !== current && (
           <div className="rounded-2xl bg-panel2 border border-line p-3.5 text-sm">
-            رصيد البداية هيتعدل بـ <b className={`num ${typed > current ? 'text-accent' : 'text-danger'}`}>{fmt(typed - current, { sign: true })}</b> ج.م{data.incomes.some((i) => i.walletId === w.id && i.kind === 'opening') && '، والجرار هتتعدل معاه بنفس النسب'}.
+            رصيد البداية هيتعدل بـ <b className={`num ${typed > current ? 'text-accent' : 'text-danger'}`}>{fmt(typed - current, { sign: true })}</b> ج.م{data.incomes.some((i) => i.walletId === w.id && i.kind === 'opening') && '، والحصص هتتعدل معاه بنفس النسب'}.
           </div>
         )}
         <div className="flex gap-2">
@@ -275,7 +275,7 @@ function CategoriesCard({ data }: { data: Data }) {
   const [edit, setEdit] = useState<CategoryDraft | null>(null);
   return (
     <Card title="التصنيفات" action={<Button onClick={() => setEdit({ name: '', bucketId: 'needs', priority: 1 })}><Icon name="plus" size={18} />تصنيف</Button>}>
-      <p className="text-sm text-mute -mt-1">كل تصنيف ليه جرة وأولوية افتراضية، فمش هتختار كل مرة.</p>
+      <p className="text-sm text-mute -mt-1">كل تصنيف ليه حصة وأولوية افتراضية، فمش هتختار كل مرة.</p>
       {data.buckets.map((b) => (
         <div key={b.id} className="flex flex-col gap-2">
           <div className="text-sm text-mute inline-flex items-center gap-2"><Dot color={b.color} />{b.name}</div>
@@ -301,7 +301,7 @@ function CategorySheet({ data, cat, onClose }: { data: Data; cat: CategoryDraft 
     <Sheet open={!!cat} onClose={onClose} title={c.id ? 'تعديل التصنيف' : 'تصنيف جديد'}>
       <div className="flex flex-col gap-4">
         <Field label="الاسم"><input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} className={inputCls} /></Field>
-        <Field label="الجرة" group><Chips label="الجرة" value={c.bucketId} onChange={(bucketId) => setC({ ...c, bucketId })} options={data.buckets.map((b) => ({ value: b.id, label: b.name, color: b.color }))} /></Field>
+        <Field label="الحصة" group><Chips label="الحصة" value={c.bucketId} onChange={(bucketId) => setC({ ...c, bucketId })} options={data.buckets.map((b) => ({ value: b.id, label: b.name, color: b.color }))} /></Field>
         <Field label="الأولوية الافتراضية" group><Chips label="الأولوية" value={c.priority} onChange={(priority) => setC({ ...c, priority: priority as Priority })} options={([1, 2, 3, 4] as Priority[]).map((p) => ({ value: p, label: PRIORITIES[p].name, color: PRIORITIES[p].color }))} /></Field>
         <div className="flex gap-2">
           <Button variant="primary" className="flex-1" disabled={!c.name.trim()} onClick={async () => { await saveCategory({ ...c, name: c.name.trim() }); toast('اتحفظ التصنيف'); onClose(); }}>احفظ</Button>

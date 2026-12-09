@@ -47,7 +47,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl md:text-[28px] font-bold flex items-center gap-2.5"><span className="float text-accent"><Icon name={greet.icon} size={26} /></span>{greet.text}، ده ملخص {weekly ? 'الأسبوع' : monthName(data.currentPeriod)}</h1>
           {weekly && <p className="text-soft text-sm">{periodLabel(data.currentPeriod, P)}</p>}
-          <p className="text-mute">{m.income ? `صارف ${pctText(spentPct)} من دخلك ${unit} ده` : `سجّل أول دخل ${unit} ده عشان يتقسم على الجرار`}</p>
+          <p className="text-mute">{m.income ? `صارف ${pctText(spentPct)} من دخلك ${unit} ده` : `سجّل أول دخل ${unit} ده عشان يتقسم على الحصص`}</p>
         </div>
         <div className="hidden md:flex gap-3">
           <Button onClick={() => openAdd({ mode: 'expense' })}><Icon name="plus" size={18} />سجّل مصروف</Button>
@@ -57,7 +57,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
 
       <JarAlerts data={data} go={go} />
 
-      <Card className="overflow-hidden" title={<span className="inline-flex items-center gap-2.5"><Icon name="jars" size={22} className="text-accent" />جرارك</span>} action={data.lastIncome && (
+      <Card className="overflow-hidden" title={<span className="inline-flex items-center gap-2.5"><Icon name="jars" size={22} className="text-accent" />حصصك</span>} action={data.lastIncome && (
         <div className="hidden sm:flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-full bg-raise text-[13px] text-soft">
           <span>آخر دخل اتقسم: {data.lastIncome.source} <span className="num">{fmt(data.lastIncome.amount)}</span> ←</span>
           {data.buckets.map((b, i) => (
@@ -67,8 +67,8 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
       )}>
         <HangingJars data={data} />
         <div className="flex flex-wrap items-center justify-between gap-2 -mb-1">
-          <span className="text-xs text-mute inline-flex items-center gap-1.5"><Icon name="sparkles" size={14} className="text-accent" /><span className="[@media(hover:hover)]:hidden">المس أي جرة وشوفها بتتمرجح</span><span className="hidden [@media(hover:hover)]:inline">عدّي بالماوس على أي جرة أو اضغط عليها</span></span>
-          <button type="button" onClick={() => go('buckets')} className="text-sm text-mute hover:text-accent inline-flex items-center gap-1 cursor-pointer">تفاصيل الجرار<Icon name="chevronL" size={16} /></button>
+          <span className="text-xs text-mute inline-flex items-center gap-1.5"><Icon name="sparkles" size={14} className="text-accent" /><span className="[@media(hover:hover)]:hidden">المس أي حصة وشوفها بتتمرجح</span><span className="hidden [@media(hover:hover)]:inline">عدّي بالماوس على أي حصة أو اضغط عليها</span></span>
+          <button type="button" onClick={() => go('buckets')} className="text-sm text-mute hover:text-accent inline-flex items-center gap-1 cursor-pointer">تفاصيل الحصص<Icon name="chevronL" size={16} /></button>
         </div>
       </Card>
 
@@ -159,7 +159,7 @@ export function Dashboard({ data, openAdd, go }: { data: Data; openAdd: (i: Quic
               </div>
             );
           })}
-          {data.goals.length === 0 && <Empty title="مفيش أهداف لسه" text="حط هدف زي صندوق طوارئ أو جهاز جديد، وحوّش له من جرة الادخار." action={<Button onClick={() => go('goals')}>ضيف هدف</Button>} />}
+          {data.goals.length === 0 && <Empty title="مفيش أهداف لسه" text="حط هدف زي صندوق طوارئ أو جهاز جديد، وحوّش له من حصة الادخار." action={<Button onClick={() => go('goals')}>ضيف هدف</Button>} />}
           {data.waitingWishes.length > 0 && <>
             <div className="h-px bg-line" />
             <div className="text-[13px] text-mute">مستنية فترة التفكير (48 ساعة)</div>

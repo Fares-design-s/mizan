@@ -7,7 +7,7 @@ import { db } from './db';
 import { supabaseClient } from './backend';
 
 export const PUSH_TYPES = [
-  { id: 'jars', label: 'تحذير الجرار', hint: 'لما جرة توصل 80% أو تخلص' },
+  { id: 'jars', label: 'تحذير الحصص', hint: 'لما حصة توصل 80% أو تخلص' },
   { id: 'wishes', label: 'قائمة الرغبات', hint: 'لما الـ 48 ساعة تخلص على حاجة' },
   { id: 'payday', label: 'يوم القبض', hint: 'الساعة 10 الصبح لو لسه ماسجلتش الدخل' },
   { id: 'daily', label: 'تفكير يومي', hint: 'الساعة 9 بالليل لو ماسجلتش حاجة النهارده' },

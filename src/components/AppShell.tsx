@@ -29,7 +29,7 @@ export type View = 'home' | 'activity' | 'buckets' | 'goals' | 'reports' | 'sett
 const NAV: { id: View; label: string; icon: string }[] = [
   { id: 'home', label: 'الرئيسية', icon: 'home' },
   { id: 'activity', label: 'العمليات', icon: 'list' },
-  { id: 'buckets', label: 'الجرار', icon: 'jars' },
+  { id: 'buckets', label: 'الحصص', icon: 'jars' },
   { id: 'goals', label: 'الأهداف والرغبات', icon: 'target' },
   { id: 'reports', label: 'التقارير', icon: 'chart' },
   { id: 'settings', label: 'الإعدادات', icon: 'gear' },
@@ -87,8 +87,8 @@ export function AppShell() {
       const name = data.bucketById.get(id)?.name ?? '';
       // A short delay so it comes after the "saved" message instead of on top of it.
       setTimeout(() => {
-        if (u.level === 'warn') toast(`جرة ${name} قربت تخلص`, 'warn', `صرفت ${pctText(Math.round(u.usage * 100))} منها، وفاضل فيها ${fmt(u.available)} ج.م`);
-        else toast(`جرة ${name} خلصت`, 'danger', u.available < 0 ? `بقت بالسالب ${fmt(Math.abs(u.available))} ج.م` : 'أي مصروف جاي منها هيحتاج تغطية من جرة تانية');
+        if (u.level === 'warn') toast(`حصة ${name} قربت تخلص`, 'warn', `صرفت ${pctText(Math.round(u.usage * 100))} منها، وفاضل فيها ${fmt(u.available)} ج.م`);
+        else toast(`حصة ${name} خلصت`, 'danger', u.available < 0 ? `بقت بالسالب ${fmt(Math.abs(u.available))} ج.م` : 'أي مصروف جاي منها هيحتاج تغطية من حصة تانية');
       }, 450);
     }
   }, [data, active]);
@@ -159,7 +159,7 @@ export function AppShell() {
         </a>
         <div className="flex gap-1">
           <SyncBadge onClick={() => go('settings')} />
-          <a href="#buckets" aria-label="الجرار" className={`size-11 rounded-xl flex items-center justify-center ${view === 'buckets' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="jars" /></a>
+          <a href="#buckets" aria-label="الحصص" className={`size-11 rounded-xl flex items-center justify-center ${view === 'buckets' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="jars" /></a>
           <a href="#settings" aria-label="الإعدادات" className={`size-11 rounded-xl flex items-center justify-center ${view === 'settings' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="gear" /></a>
         </div>
       </div>

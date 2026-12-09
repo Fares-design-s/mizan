@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'ميزان',
-  description: 'نظّم دخلك ومصروفك: تقسيم تلقائي على الجرار ومصفوفة أولويات',
+  description: 'نظّم دخلك ومصروفك: تقسيم تلقائي على الحصص ومصفوفة أولويات',
   manifest: './manifest.webmanifest',
   icons: { icon: './icons/favicon.png', apple: './icons/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: 'ميزان', statusBarStyle: 'black-translucent' },

@@ -19,10 +19,10 @@ export function JarAlerts({ data, go }: { data: Data; go: (v: View) => void }) {
             className={`text-right flex items-center gap-3 rounded-2xl border px-4 py-3 cursor-pointer ${empty ? 'border-[#4D2620] bg-[#241411]' : 'border-[#4A3B17] bg-[#231D0E]'}`}>
             <span className={`size-9 rounded-xl flex items-center justify-center shrink-0 ${empty ? 'bg-danger/15 text-danger' : 'bg-wants/15 text-wants'}`}><Icon name="alert" size={18} /></span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="font-semibold text-[15px]">{empty ? `جرة ${bucket.name} خلصت` : `جرة ${bucket.name} قربت تخلص`}</span>
+              <span className="font-semibold text-[15px]">{empty ? `حصة ${bucket.name} خلصت` : `حصة ${bucket.name} قربت تخلص`}</span>
               <span className="text-[13px] text-soft">
                 {empty
-                  ? available < 0 ? <>بالسالب <span className="num">{fmt(Math.abs(available))}</span> ج.م. غطّيها من جرة تانية أو قلّل الصرف منها.</> : 'مفيش فيها فلوس لحد الدخل الجاي.'
+                  ? available < 0 ? <>بالسالب <span className="num">{fmt(Math.abs(available))}</span> ج.م. غطّيها من حصة تانية أو قلّل الصرف منها.</> : 'مفيش فيها فلوس لحد الدخل الجاي.'
                   : <>صرفت <span className="num">{Math.round(usage * 100)}%</span> منها {unitWord(data.period)} ده، وفاضل <span className="num">{fmt(available)}</span> ج.م.</>}
               </span>
             </span>

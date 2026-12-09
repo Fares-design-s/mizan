@@ -120,8 +120,8 @@ function jarNotes(d: Record<string, Row[]>, today: string): Note[] {
     const warn = !empty && (cap > 0 ? spent / cap : 1) >= 0.8;
     const emptyKey = `jar:${b.id}:${cp}:empty`;
     // No amounts: notifications show on the lock screen.
-    if (empty) notes.push({ key: emptyKey, title: `جرة ${b.name} خلصت`, body: 'افتح ميزان وشوف هتغطيها إزاي.', url: './#buckets' });
-    if (warn) notes.push({ key: `jar:${b.id}:${cp}:warn`, skipIf: emptyKey, title: `جرة ${b.name} قربت تخلص`, body: 'صرفت أكتر من 80% منها. خلّي بالك من اللي جاي.', url: './#buckets' });
+    if (empty) notes.push({ key: emptyKey, title: `حصة ${b.name} خلصت`, body: 'افتح ميزان وشوف هتغطيها إزاي.', url: './#buckets' });
+    if (warn) notes.push({ key: `jar:${b.id}:${cp}:warn`, skipIf: emptyKey, title: `حصة ${b.name} قربت تخلص`, body: 'صرفت أكتر من 80% منها. خلّي بالك من اللي جاي.', url: './#buckets' });
   }
   return notes;
 }
@@ -158,7 +158,7 @@ async function dueFor(sub: Sub, sent: Set<string>): Promise<Note[]> {
     const P = periodOf(d.settings);
     const isPayday = P.type === 'week' ? weekday(today) === P.startDay : today.endsWith('-01');
     if (isPayday && !d.incomes.some((i) => i.kind !== 'opening' && i.date === today)) {
-      notes.push({ key: `pay:${today}`, title: P.type === 'week' ? 'يوم القبض' : 'أول الشهر', body: 'لما دخلك يوصل، سجّله عشان يتقسم على الجرار.', url: './' });
+      notes.push({ key: `pay:${today}`, title: P.type === 'week' ? 'يوم القبض' : 'أول الشهر', body: 'لما دخلك يوصل، سجّله عشان يتقسم على الحصص.', url: './' });
     }
   }
   if (dailyTime && !sent.has(`day:${today}`)) {

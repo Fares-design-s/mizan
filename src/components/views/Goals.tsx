@@ -25,7 +25,7 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">الأهداف والرغبات</h1>
-          <p className="text-mute text-sm mt-1">متاح في جرة الادخار <span className="num text-ink">{fmt(savingsAvail)}</span> ج.م تحوّشه لأهدافك</p>
+          <p className="text-mute text-sm mt-1">متاح في حصة الادخار <span className="num text-ink">{fmt(savingsAvail)}</span> ج.م تحوّشه لأهدافك</p>
         </div>
         <Button variant="primary" onClick={() => setNewGoal(true)}><Icon name="plus" size={18} />هدف جديد</Button>
       </header>
@@ -39,7 +39,7 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
           let perPeriod: number | null = null;
           if (g.deadline && left > 0) perPeriod = Math.ceil(left / periodsUntil(g.deadline, data.period) / 100) * 100;
           return (
-            <Card key={g.id} title={g.name} action={<button type="button" aria-label={`حذف ${g.name}`} onClick={async () => { if (await ask('تحذف الهدف ده؟ الفلوس اللي حوشتها له هترجع لجرة الادخار.', 'احذف')) { await deleteGoal(g.id!); toast('اتحذف الهدف'); } }} className="size-9 rounded-lg text-mute hover:text-danger hover:bg-raise flex items-center justify-center cursor-pointer"><Icon name="trash" size={16} /></button>}>
+            <Card key={g.id} title={g.name} action={<button type="button" aria-label={`حذف ${g.name}`} onClick={async () => { if (await ask('تحذف الهدف ده؟ الفلوس اللي حوشتها له هترجع لحصة الادخار.', 'احذف')) { await deleteGoal(g.id!); toast('اتحذف الهدف'); } }} className="size-9 rounded-lg text-mute hover:text-danger hover:bg-raise flex items-center justify-center cursor-pointer"><Icon name="trash" size={16} /></button>}>
               <div className="flex items-baseline justify-between"><Money p={saved} className="text-3xl font-bold" /><span className="text-mute">من <span className="num">{fmt(g.target)}</span></span></div>
               <Bar value={saved} max={g.target} color="#94BA2E" />
               <div className="text-sm text-mute">
@@ -127,7 +127,7 @@ function DepositSheet({ goal, max, saved, onClose }: { goal: Goal | null; max: n
   return (
     <Sheet open={!!goal} onClose={onClose} title={`حوّش لـ ${goal?.name ?? ''}`}>
       <div className="flex flex-col gap-4">
-        <Field label="المبلغ" hint={<>المتاح في جرة الادخار <span className="num">{fmt(max)}</span> · باقي للهدف <span className="num">{fmt(Math.max(0, left))}</span></>}>
+        <Field label="المبلغ" hint={<>المتاح في حصة الادخار <span className="num">{fmt(max)}</span> · باقي للهدف <span className="num">{fmt(Math.max(0, left))}</span></>}>
           <input inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className={inputCls + ' num text-right text-xl'} />
         </Field>
         <div className="flex gap-2 flex-wrap">
@@ -135,7 +135,7 @@ function DepositSheet({ goal, max, saved, onClose }: { goal: Goal | null; max: n
             <Button key={v} variant="soft" onClick={() => setAmount(String(v / 100))}><span className="num">{fmt(v)}</span></Button>
           ))}
         </div>
-        {p > max && <div className="text-sm text-danger">المبلغ أكبر من المتاح في جرة الادخار</div>}
+        {p > max && <div className="text-sm text-danger">المبلغ أكبر من المتاح في حصة الادخار</div>}
         <Button variant="primary" disabled={!valid} onClick={async () => {
           if (!goal) return;
           await depositToGoal(goal.id!, p);

@@ -48,7 +48,7 @@ export function Activity({ data, openAdd }: { data: Data; openAdd: (i: QuickAddI
         </div>
         <Chips label="النوع" value={type} onChange={setType} options={[{ value: 'all', label: 'الكل' }, { value: 'expense', label: 'مصروف' }, { value: 'income', label: 'دخل' }, { value: 'transfer', label: 'تحويل' }]} />
         {type !== 'income' && type !== 'transfer' && <>
-          <Chips label="الجرة" value={bucket} onChange={setBucket} options={[{ value: 'all', label: 'كل الجرار' }, ...data.buckets.map((b) => ({ value: b.id, label: b.name, color: b.color }))]} />
+          <Chips label="الحصة" value={bucket} onChange={setBucket} options={[{ value: 'all', label: 'كل الحصص' }, ...data.buckets.map((b) => ({ value: b.id, label: b.name, color: b.color }))]} />
           <Chips label="الأولوية" value={prio} onChange={setPrio} options={[{ value: 0 as const, label: 'كل الأولويات' }, ...([1, 2, 3, 4] as Priority[]).map((p) => ({ value: p, label: PRIORITIES[p].name, color: PRIORITIES[p].color }))]} />
         </>}
         <div className="flex flex-col">

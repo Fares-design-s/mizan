@@ -18,8 +18,8 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
     <div className="stagger flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">الجرار</h1>
-          <p className="text-mute text-sm mt-1">أي دخل بيتقسم على الجرار دي بالنسب اللي اخترتها</p>
+          <h1 className="text-2xl font-bold">الحصص</h1>
+          <p className="text-mute text-sm mt-1">أي دخل بيتقسم على الحصص دي بالنسب اللي اخترتها</p>
         </div>
         <Button onClick={() => go('settings')}>عدّل النسب</Button>
       </header>
@@ -27,7 +27,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
       {data.loans > 0 && savings && (
         <div className="rounded-3xl border border-[#4D2620] bg-[#241411] p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="font-semibold">عليك سلفة من جرة الادخار</div>
+            <div className="font-semibold">عليك سلفة من حصة الادخار</div>
             <div className="text-sm text-mute mt-1">المتبقي <span className="num text-ink font-semibold">{fmt(data.loans)}</span> ج.م لازم يرجع للادخار</div>
           </div>
           <Button variant="soft" onClick={() => setRepay(true)}>رجّع السلفة</Button>
@@ -54,7 +54,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
                 <dt className="text-mute">إجمالي اللي دخلها</dt><dd className="num text-left">{fmt(s.allocated)}</dd>
                 <dt className="text-mute">إجمالي المصروف</dt><dd className="num text-left">{fmt(s.spent)}</dd>
                 {b.isSavings && <><dt className="text-mute">اتحول للأهداف</dt><dd className="num text-left">{fmt(s.toGoals)}</dd></>}
-                {(s.movedIn > 0 || s.movedOut > 0) && <><dt className="text-mute">نقل بين الجرار</dt><dd className="num text-left">{fmt(s.movedIn - s.movedOut, { sign: true })}</dd></>}
+                {(s.movedIn > 0 || s.movedOut > 0) && <><dt className="text-mute">نقل بين الحصص</dt><dd className="num text-left">{fmt(s.movedIn - s.movedOut, { sign: true })}</dd></>}
               </dl>
               {cats.length > 0 && (
                 <div className="flex flex-col gap-2">
@@ -110,7 +110,7 @@ function RepaySheet({ data, open, onClose }: { data: Data; open: boolean; onClos
   return (
     <Sheet open={open} onClose={onClose} title="رجّع السلفة للادخار">
       <div className="flex flex-col gap-4">
-        <Field label="من جرة" group>
+        <Field label="من حصة" group>
           <div className="flex gap-2 flex-wrap">
             {others.map((b) => <Button key={b.id} variant={from === b.id ? 'soft' : 'ghost'} onClick={() => setFrom(b.id)}><Dot color={b.color} />{b.name} · <span className="num text-mute">{fmt(data.bucketStats(b).available)}</span></Button>)}
           </div>

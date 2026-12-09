@@ -115,7 +115,7 @@ function Jar({ data, bucket: b, index }: { data: Data; bucket: Bucket; index: nu
   return (
     <div className="flex flex-col items-center gap-2 min-w-0">
       <div ref={swing} className="jar-swing relative w-full max-w-[150px] cursor-grab select-none" style={{ transformOrigin: '50% 0' }}
-        role="img" aria-label={`جرة ${b.name}: فيها ${fmt(p.available)} جنيه، ${p.funded ? `فاضل ${pct}% من فلوس ${unit} ده` : `مستنية دخل ${unit}`}`}>
+        role="img" aria-label={`حصة ${b.name}: فيها ${fmt(p.available)} جنيه، ${p.funded ? `فاضل ${pct}% من فلوس ${unit} ده` : `مستنية دخل ${unit}`}`}>
         <div ref={drops} className="absolute inset-x-0 z-10 pointer-events-none" style={{ top: `${(len / (200 + len)) * 100}%` }} />
         <svg viewBox={`0 ${-len} 140 ${206 + len}`} className="w-full h-auto overflow-visible">
           <defs>
