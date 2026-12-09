@@ -1,7 +1,8 @@
 'use client';
 import { useMemo, useState } from 'react';
 import type { Data } from '@/lib/useData';
-import { saveExpense, saveIncome, saveTransfer } from '@/lib/actions';
+import { saveExpense, saveFee, saveIncome, saveTransfer } from '@/lib/actions';
+import { feeCategory } from '@/lib/plans';
 import { fmt, todayISO, dayLabel } from '@/lib/money';
 import { parseMessages, type Parsed } from '@/lib/sms';
 import { Button, Chips, Field, Icon, inputCls, Sheet } from './ui';
@@ -48,12 +49,14 @@ function Body({ data, initial, onClose }: { data: Data; initial: string; onClose
       for (const { p, c } of chosen) {
         const who = p.who ? ` رقم ينتهي بـ ${p.who}` : '';
         if (c.mode === 'income') await saveIncome({ amount: p.amount, source: p.who ? `تحويل وارد من${who}` : 'تحويل وارد', walletId: c.walletId, date: p.date, ref: p.ref });
-        else if (c.mode === 'transfer') await saveTransfer(c.walletId, c.toWalletId, p.amount, p.fee, p.date, p.dir === 'withdraw' ? 'سحب كاش' : `تحويل${who}`, p.ref);
+        else if (c.mode === 'transfer') await saveTransfer(c.walletId, c.toWalletId, p.amount, 0, p.date, p.dir === 'withdraw' ? 'سحب كاش' : `تحويل${who}`, p.ref);
         else {
           const cat = data.catById.get(c.catId)!;
-          await saveExpense({ amount: p.amount + p.fee, categoryId: cat.id, bucketId: cat.bucketId, walletId: c.walletId, priority: cat.priority, date: p.date, ref: p.ref,
-            note: p.dir === 'withdraw' ? 'سحب كاش' : `تحويل${who}${p.fee ? ` (شامل رسوم ${fmt(p.fee)})` : ''}` });
+          await saveExpense({ amount: p.amount, categoryId: cat.id, bucketId: cat.bucketId, walletId: c.walletId, priority: cat.priority, date: p.date, ref: p.ref,
+            note: p.dir === 'withdraw' ? 'سحب كاش' : `تحويل${who}` });
         }
+        const fc = feeCategory(data);
+        if (p.fee > 0 && c.mode !== 'income' && fc) await saveFee(p.fee, fc, c.walletId, p.date, `رسوم${who ? ' تحويل' + who : ''}`);
       }
       toast(chosen.length === 1 ? 'اتسجلت العملية' : `اتسجلت ${chosen.length} عمليات`, 'ok');
       onClose();
@@ -76,7 +79,7 @@ function Body({ data, initial, onClose }: { data: Data; initial: string; onClose
               <input type="checkbox" checked={c.on} onChange={(e) => set(p, i, { on: e.target.checked })} className="size-5 mt-0.5 accent-[#F4BE38] shrink-0" />
               <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                 <span className="font-semibold">{label} <span className="num">{fmt(p.amount)}</span> ج.م{p.who && <span className="text-mute font-normal"> · آخر أرقام <span className="num">{p.who}</span></span>}</span>
-                <span className="text-xs text-mute">{dayLabel(p.date)}{p.fee > 0 && <> · رسوم <span className="num">{fmt(p.fee)}</span></>}{p.balance !== undefined && <> · الرصيد بعدها <span className="num">{fmt(p.balance)}</span></>}</span>
+                <span className="text-xs text-mute">{dayLabel(p.date)}{p.fee > 0 && <> · رسوم <span className="num">{fmt(p.fee)}</span> هتتسجل في رسوم وضرائب</>}{p.balance !== undefined && <> · الرصيد بعدها <span className="num">{fmt(p.balance)}</span></>}</span>
                 {dup && <span className="text-xs text-wants">اتسجلت قبل كده، فمش هتتسجل تاني إلا لو علّمت عليها.</span>}
               </span>
             </label>

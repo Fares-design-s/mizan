@@ -20,7 +20,7 @@ import { Settings } from './views/Settings';
 import { fmt, todayISO } from '@/lib/money';
 import { installTapSound, setMuted } from '@/lib/sound';
 import { daysText, jarUsage, pctText, LEVEL_RANK, streak, type JarLevel } from '@/lib/insights';
-import { getMeta, setMeta, runRecurring, settleChallenge } from '@/lib/actions';
+import { getMeta, setMeta, runRecurring, settleChallenge, ensureNewCategories } from '@/lib/actions';
 import { settleable } from '@/lib/plans';
 import { SummarySheet } from './Plans';
 import { SmsImport } from './SmsImport';
@@ -112,6 +112,7 @@ export function AppShell() {
   // Bills that fell due since the app was last open become expenses; challenges that ended get their result.
   useEffect(() => {
     if (!active) return;
+    ensureNewCategories().catch(() => {});
     const run = async () => {
       const names = await runRecurring();
       if (names.length) toast(names.length === 1 ? `اتسجل ${names[0]}` : `اتسجلوا ${names.length} مصروفات متكررة`, 'ok', names.length > 1 ? names.slice(0, 3).join('، ') : 'مصروف متكرر');

@@ -118,3 +118,6 @@ export function periodSummary(data: Data) {
   };
 }
 function prevKeyOf(data: Data, n = 1) { return shiftPeriod(data.currentPeriod, -n, data.period); }
+
+/** Where wallet fees and taxes are recorded. */
+export const feeCategory = (data: Data) => data.catById.get('cat-fees') ?? null;

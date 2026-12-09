@@ -22,11 +22,16 @@ export function presetBuckets(p: { needs: number; savings: number; wants: number
 /** Fixed ids so two devices that set up separately don't end up with duplicate categories. */
 const DEFAULT_CATEGORIES: Category[] = [
   ['rent', 'إيجار', 'needs', 1], ['food', 'أكل وبقالة', 'needs', 1], ['bills', 'فواتير ونت', 'needs', 1],
-  ['transport', 'مواصلات', 'needs', 1], ['health', 'علاج', 'needs', 1], ['installments', 'أقساط', 'needs', 1],
+  ['transport', 'مواصلات', 'needs', 1], ['health', 'علاج', 'needs', 1], ['installments', 'أقساط', 'needs', 1], ['fees', 'رسوم وضرائب', 'needs', 1],
   ['outings', 'خروجات', 'wants', 3], ['delivery', 'توصيل أكل', 'wants', 3], ['clothes', 'لبس', 'wants', 2],
   ['subs', 'اشتراكات', 'wants', 3], ['gifts', 'هدايا', 'wants', 2], ['education', 'تعليم', 'wants', 2],
   ['shopping', 'ترفيه وتسوق', 'wants', 4], ['invest', 'استثمار', 'savings', 2], ['emergency', 'طوارئ', 'savings', 1],
 ].map(([id, name, bucketId, priority], i) => ({ id: 'cat-' + id, name, bucketId, priority, createdAt: i } as Category));
+
+/** Categories added after the first release: created once on devices that were set up before. */
+export async function ensureNewCategories() {
+  for (const c of DEFAULT_CATEGORIES) if (c.id === 'cat-fees' && !(await db.categories.get(c.id))) await db.categories.add({ ...c, createdAt: Date.now() });
+}
 
 /* ---------- settings ---------- */
 
@@ -110,6 +115,12 @@ export async function saveExpense(
       await db.moves.add({ id: uid(), fromBucket: cover.fromBucket, toBucket: e.bucketId, amount: cover.amount, date: e.date, kind: cover.kind, createdAt: Date.now() });
     }
   });
+}
+
+/** A fee or tax that came with another operation, recorded as its own expense. */
+export async function saveFee(amount: number, cat: Category, walletId: string, date: string, note: string, ref?: string) {
+  if (amount <= 0) return;
+  await db.expenses.add({ id: uid(), amount, categoryId: cat.id, bucketId: cat.bucketId, walletId, priority: cat.priority, date, note, createdAt: Date.now(), ref });
 }
 
 export const deleteExpense = (id: string) => db.expenses.update(id, { deleted: 1 });
