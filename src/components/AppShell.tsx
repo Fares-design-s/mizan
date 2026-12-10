@@ -24,10 +24,22 @@ import { getMeta, setMeta, runRecurring, settleChallenge, ensureNewCategories } 
 import { settleable } from '@/lib/plans';
 import { SummarySheet } from './Plans';
 import { SmsImport } from './SmsImport';
-import { applyTheme, watchTheme } from '@/lib/themeMode';
+import { applyTheme, watchTheme, resolve, setMode, useThemeMode } from '@/lib/themeMode';
 import { migrateOldDb } from '@/lib/migrate';
 import { startSync } from '@/lib/sync';
 import { ChoiceDialog, SyncBadge } from './Account';
+
+/** Light/dark switch, one tap. "Auto" (follow the device) stays available in Settings. */
+function ThemeToggle({ withLabel }: { withLabel?: boolean }) {
+  const mode = useThemeMode();
+  const dark = resolve(mode) === 'dark';
+  return (
+    <button type="button" onClick={() => setMode(dark ? 'light' : 'dark')} aria-label={dark ? 'غيّر للثيم الفاتح' : 'غيّر للثيم الغامق'}
+      className={withLabel ? 'group flex items-center gap-3 min-h-11 px-3.5 rounded-xl text-[15px] text-mute hover:text-ink hover:bg-raise/60 cursor-pointer transition-colors w-full' : 'size-11 rounded-xl flex items-center justify-center text-mute cursor-pointer'}>
+      <Icon name={dark ? 'sun' : 'moon'} size={withLabel ? 19 : 22} />{withLabel && (dark ? 'ثيم فاتح' : 'ثيم غامق')}
+    </button>
+  );
+}
 
 export type View = 'home' | 'activity' | 'buckets' | 'goals' | 'reports' | 'settings';
 const NAV: { id: View; label: string; icon: string }[] = [
@@ -192,7 +204,7 @@ export function AppShell() {
             );
           })}
         </div>
-        <div className="mt-auto -mb-4"><SyncBadge onClick={() => go('settings')} /></div>
+        <div className="mt-auto flex flex-col gap-1"><ThemeToggle withLabel /><div className="-mb-4"><SyncBadge onClick={() => go('settings')} /></div></div>
         <div className="rounded-2xl surface border border-line p-4 flex flex-col gap-2">
           <div className="text-[13px] text-mute">نظام التقسيم</div>
           <div className="flex h-2 rounded-full overflow-hidden gap-0.5">{data.buckets.map((b) => <div key={b.id} style={{ flex: b.percent, background: b.color }} />)}</div>
@@ -208,6 +220,7 @@ export function AppShell() {
         </a>
         <div className="flex gap-1">
           <SyncBadge onClick={() => go('settings')} />
+          <ThemeToggle />
           <a href="#buckets" aria-label="الحصص" className={`size-11 rounded-xl flex items-center justify-center ${view === 'buckets' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="jars" /></a>
           <a href="#settings" aria-label="الإعدادات" className={`size-11 rounded-xl flex items-center justify-center ${view === 'settings' ? 'bg-raise text-ink' : 'text-mute'}`}><Icon name="gear" /></a>
         </div>

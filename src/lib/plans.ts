@@ -54,8 +54,14 @@ export type Allowance = {
   perDay: number; spentToday: number; remaining: number; pool: number; daysLeft: number; bills: number;
 };
 
+/** The jar the daily number comes from: life and wants. Needs (rent, groceries…) are planned, not spent day by day. */
+export const dailyJars = (data: Data) => {
+  const wants = data.buckets.filter((b) => b.id === 'wants');
+  return wants.length ? wants : data.buckets.filter((b) => !b.isSavings);
+};
+
 /**
- * What's left in the needs and wants jars, minus bills still due this period, spread over the days
+ * What's left in the life and wants jar, minus bills still due this period, spread over the days
  * that remain (today included). Today's spending is added back first, so the daily number doesn't
  * shrink every time something is bought; what's left of it does.
  */
@@ -63,7 +69,7 @@ export function allowance(data: Data): Allowance {
   const today = todayISO();
   const end = periodEnd(data.currentPeriod, data.period);
   const daysLeft = Math.max(1, daysBetween(today, end) + 1);
-  const jars = data.buckets.filter((b) => !b.isSavings);
+  const jars = dailyJars(data);
   const jarIds = new Set(jars.map((b) => b.id));
   const pool = jars.reduce((t, b) => t + data.bucketStats(b).available, 0);
   const spentToday = sum(data.expenses.filter((e) => e.date === today && jarIds.has(e.bucketId)));

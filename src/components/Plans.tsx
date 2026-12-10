@@ -21,7 +21,7 @@ export function AllowanceCard({ data }: { data: Data }) {
         <span className="size-11 rounded-2xl bg-raise text-mute flex items-center justify-center shrink-0"><Icon name="wallet" size={22} /></span>
         <div className="flex flex-col gap-0.5">
           <span className="font-semibold">أقدر أصرف كام النهارده؟</span>
-          <span className="text-[13px] text-soft">{a.pool <= 0 && a.spentToday === 0 ? `مفيش فلوس فاضلة في الأساسيات والرغبات. الرقم هيظهر أول ما تسجل دخل.` : `الفاضل كله راح للمصروفات الجاية. حاول تأجل أي صرف مش ضروري لحد الدخل الجاي.`}</span>
+          <span className="text-[13px] text-soft">{a.pool <= 0 && a.spentToday === 0 ? `مفيش فلوس فاضلة في حصة الحياة والرغبات. الرقم هيظهر أول ما تسجل دخل.` : `الفاضل في حصة الحياة والرغبات كله راح للمصروفات المتكررة الجاية. حاول تأجل أي صرف مش ضروري لحد الدخل الجاي.`}</span>
         </div>
       </section>
     );
@@ -48,7 +48,7 @@ export function AllowanceCard({ data }: { data: Data }) {
         {over ? <>صرفت النهارده <span className="num">{fmt(a.spentToday)}</span>، يعني زيادة <span className="num">{fmt(Math.abs(a.remaining))}</span> عن الحد. بكرة هتبقى أقل شوية.</> : a.spentToday > 0 ? <>صرفت النهارده <span className="num">{fmt(a.spentToday)}</span> من <span className="num">{fmt(a.perDay)}</span>.</> : 'لسه ماصرفتش حاجة النهارده.'}
       </p>
       <p className="text-xs text-mute -mt-1.5">
-        الفاضل في الأساسيات والرغبات {a.bills > 0 && <>بعد خصم <span className="num">{fmt(a.bills)}</span> ج.م مصروفات متكررة جاية </>}مقسوم على {daysText(a.daysLeft)} باقيين في {unit} ده. الادخار مش داخل في الحساب.
+        الفاضل في حصة الحياة والرغبات {a.bills > 0 && <>بعد خصم <span className="num">{fmt(a.bills)}</span> ج.م مصروفات متكررة جاية </>}مقسوم على {daysText(a.daysLeft)} باقيين في {unit} ده. الأساسيات والادخار مش داخلين في الحساب.
       </p>
     </section>
   );
