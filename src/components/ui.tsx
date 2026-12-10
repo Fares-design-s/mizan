@@ -91,7 +91,7 @@ export function Button({ children, onClick, variant = 'ghost', className = '', t
     primary: 'bg-accent text-bg font-bold hover:brightness-110 shadow-[0_8px_24px_-10px_#F4BE38aa]',
     ghost: 'bg-panel border border-line2 text-ink hover:bg-raise',
     soft: 'bg-raise text-ink hover:brightness-125',
-    danger: 'bg-[#2A1612] border border-[#4D2620] text-[#FCA5A5] hover:brightness-125',
+    danger: 'bg-(color:--t-dbg) border border-(color:--t-dln) text-(color:--t-dtx) hover:brightness-125',
   }[variant];
   return (
     <button type={type} onClick={onClick} disabled={disabled} aria-label={ariaLabel} data-magnetic={variant === 'primary' ? '' : undefined}
@@ -135,7 +135,7 @@ export function Bar({ value, max, color, height = 10 }: { value: number; max: nu
   const w = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div className="rounded-full bg-line overflow-hidden" style={{ height }}>
-      <div className="bar-fill h-full rounded-full transition-[width] duration-[900ms] ease-[cubic-bezier(.2,.8,.2,1)]" style={{ width: `${w}%`, background: `linear-gradient(90deg, ${color}CC, ${color})`, boxShadow: w > 0 ? `0 0 12px ${color}55` : undefined }} />
+      <div className="bar-fill h-full rounded-full transition-[width] duration-[900ms] ease-[cubic-bezier(.2,.8,.2,1)]" style={{ width: `${w}%`, background: `linear-gradient(90deg, color-mix(in srgb, ${color} 80%, transparent), ${color})`, boxShadow: w > 0 ? `0 0 12px color-mix(in srgb, ${color} 33%, transparent)` : undefined }} />
     </div>
   );
 }
@@ -180,7 +180,7 @@ export function Field({ label, children, hint, group }: { label: string; childre
     : <label className="flex flex-col gap-1.5">{inner}</label>;
 }
 
-export const inputCls = 'w-full min-h-11 rounded-xl bg-panel2 border border-line2 px-3.5 text-[15px] text-ink placeholder:text-[#6E7360] focus:outline-none focus:border-accent';
+export const inputCls = 'w-full min-h-11 rounded-xl bg-panel2 border border-line2 px-3.5 text-[15px] text-ink focus:outline-none focus:border-accent';
 
 export function Chips<T extends string | number>({ options, value, onChange, label }: { options: { value: T; label: ReactNode; color?: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
   return (

@@ -26,7 +26,7 @@ export function Buckets({ data, go }: { data: Data; go: (v: View) => void }) {
       </header>
 
       {data.loans > 0 && savings && (
-        <div className="rounded-3xl border border-[#4D2620] bg-[#241411] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-3xl border border-(color:--t-dln) bg-(color:--t-dbg) p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-semibold">عليك سلفة من حصة الادخار</div>
             <div className="text-sm text-mute mt-1">المتبقي <span className="num text-ink font-semibold">{fmt(data.loans)}</span> ج.م لازم يرجع للادخار</div>

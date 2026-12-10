@@ -29,13 +29,13 @@ export function AllowanceCard({ data }: { data: Data }) {
   const over = a.state === 'over';
   const used = a.perDay > 0 ? Math.min(100, Math.round((a.spentToday / a.perDay) * 100)) : 100;
   return (
-    <section aria-label="أقدر أصرف كام" className={`rounded-3xl border p-4 md:p-5 flex flex-col gap-3 ${over ? 'border-[#4D2620] bg-[#241411]' : 'bg-panel border-line'}`}>
+    <section aria-label="أقدر أصرف كام" className={`rounded-3xl border p-5 md:p-6 flex flex-col gap-3.5 ${over ? 'border-(color:--t-dln) bg-(color:--t-dbg)' : 'border-accent/30 bg-gradient-to-br from-accent/[0.12] via-panel to-panel'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3.5">
           <span className={`size-11 rounded-2xl flex items-center justify-center shrink-0 ${over ? 'bg-danger/15 text-danger' : 'bg-accent/15 text-accent'}`}><Icon name={over ? 'alert' : 'wallet'} size={22} /></span>
           <div className="flex flex-col">
             <span className="text-sm text-mute">{over ? 'عدّيت حد النهارده' : 'تقدر تصرف النهارده'}</span>
-            <Money p={Math.abs(a.remaining)} className={`text-3xl font-bold ${over ? 'text-danger' : ''}`} />
+            <Money p={Math.abs(a.remaining)} className={`text-4xl md:text-5xl font-bold leading-tight ${over ? 'text-danger' : ''}`} />
           </div>
         </div>
         <div className="text-left flex flex-col items-end shrink-0">

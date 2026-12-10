@@ -60,11 +60,11 @@ export function Goals({ data, openAdd }: { data: Data; openAdd: (i: QuickAddInit
           const ready = ms <= 0;
           const hrs = Math.ceil(ms / 3600000);
           return (
-            <div key={w.id} className="rounded-2xl bg-[#211612] border border-[#43261F] p-4 flex flex-col gap-3">
+            <div key={w.id} className="rounded-2xl bg-(color:--t-dbg) border border-(color:--t-dln) p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                   <span className="font-semibold">{w.name}</span>
-                  <span className="text-xs text-[#F5A897] inline-flex items-center gap-1"><Icon name="clock" size={14} />{ready ? 'خلصت فترة التفكير. لسه عايزها؟' : `باقي ${hrs} ساعة`}</span>
+                  <span className="text-xs text-(color:--t-dtx) inline-flex items-center gap-1"><Icon name="clock" size={14} />{ready ? 'خلصت فترة التفكير. لسه عايزها؟' : `باقي ${hrs} ساعة`}</span>
                 </div>
                 <span className="num font-semibold">{fmt(w.price)}</span>
               </div>

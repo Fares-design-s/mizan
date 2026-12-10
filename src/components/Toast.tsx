@@ -14,11 +14,11 @@ type Item = { id: number; text: string; kind: ToastKind; detail?: string };
 const STYLE: Record<ToastKind, { icon: string; cls: string; iconCls: string; sound?: SoundName; ms: number }> = {
   ok: { icon: 'checkCircle', cls: 'bg-ink text-bg', iconCls: 'text-[#587529]', sound: 'save', ms: 2600 },
   income: { icon: 'arrowIn', cls: 'bg-ink text-bg', iconCls: 'text-[#587529]', sound: 'income', ms: 3200 },
-  remove: { icon: 'trash', cls: 'bg-ink text-bg', iconCls: 'text-[#6E7360]', sound: 'remove', ms: 2600 },
+  remove: { icon: 'trash', cls: 'bg-ink text-bg', iconCls: 'text-(color:--t-ph)', sound: 'remove', ms: 2600 },
   info: { icon: 'info', cls: 'bg-ink text-bg', iconCls: 'text-[#58602F]', ms: 3000 },
-  warn: { icon: 'alert', cls: 'bg-[#2A2410] border border-[#6B5520] text-[#FBE6B0]', iconCls: 'text-wants', sound: 'warn', ms: 5000 },
-  danger: { icon: 'alert', cls: 'bg-[#2A1612] border border-[#6B3226] text-[#FECACA]', iconCls: 'text-danger', sound: 'warn', ms: 5500 },
-  party: { icon: 'party', cls: 'bg-[#22200D] border border-accent/60 text-ink', iconCls: 'text-accent', sound: 'celebrate', ms: 5000 },
+  warn: { icon: 'alert', cls: 'bg-(color:--t-wbg) border border-(color:--t-wln) text-(color:--t-wtx)', iconCls: 'text-wants', sound: 'warn', ms: 5000 },
+  danger: { icon: 'alert', cls: 'bg-(color:--t-dbg) border border-(color:--t-dln) text-(color:--t-dtx)', iconCls: 'text-danger', sound: 'warn', ms: 5500 },
+  party: { icon: 'party', cls: 'bg-(color:--t-wbg) border border-accent/60 text-ink', iconCls: 'text-accent', sound: 'celebrate', ms: 5000 },
 };
 
 /** Shows a message and plays the matching sound. Deletions ("اتحذف…" / "اتشال…") get the delete sound by default. */

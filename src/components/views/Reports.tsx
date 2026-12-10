@@ -51,7 +51,7 @@ export function Reports({ data }: { data: Data }) {
                     <Pie data={pie} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="100%" paddingAngle={2} stroke="none">
                       {pie.map((d) => <Cell key={d.name} fill={d.color} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: '#151A10', border: '1px solid #323D25', borderRadius: 12 }} itemStyle={{ color: '#F5F2E3' }} formatter={(v) => fmt(Math.round(Number(v) * 100)) + ' ج.م'} />
+                    <Tooltip contentStyle={{ background: 'var(--color-panel)', border: '1px solid var(--color-line2)', borderRadius: 12 }} itemStyle={{ color: 'var(--color-ink)' }} formatter={(v) => fmt(Math.round(Number(v) * 100)) + ' ج.م'} />
                   </PieChart>
               </div>
               <div className="flex-1 w-full flex flex-col gap-2">

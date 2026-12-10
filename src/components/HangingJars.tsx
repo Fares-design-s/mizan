@@ -128,7 +128,7 @@ function Jar({ data, bucket: b, index }: { data: Data; bucket: Bucket; index: nu
           </defs>
           {/* string and hook */}
           <line x1="70" y1={-len} x2="70" y2="8" stroke="#6B7F45" strokeWidth="1.6" />
-          <circle cx="70" cy={-len + 1} r="3.2" fill="#0D100A" stroke="#8A9A5E" strokeWidth="1.6" />
+          <circle cx="70" cy={-len + 1} r="3.2" fill="var(--color-bg)" stroke="#8A9A5E" strokeWidth="1.6" />
           <ellipse cx="70" cy="120" rx="80" ry="90" fill={`url(#h${id})`} className="jar-aura" />
           {/* lid */}
           <rect x="36" y="6" width="68" height="18" rx="6" fill={C.moss} />
@@ -148,7 +148,7 @@ function Jar({ data, bucket: b, index }: { data: Data; bucket: Bucket; index: nu
           <path d={BODY} fill="none" stroke={edge} strokeOpacity={u.level === 'ok' ? 0.55 : 0.95} strokeWidth="2.2" />
           <path d="M26 92 q-3 40 1 74" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="4" strokeLinecap="round" />
           <path d="M32 72 q4 -6 10 -9" fill="none" stroke="#FFFFFF" strokeOpacity="0.18" strokeWidth="3" strokeLinecap="round" />
-          <text x="70" y="142" textAnchor="middle" className={p.funded ? 'num' : undefined} fontSize={p.funded ? 26 : 17} fontWeight="700" fill={C.ink} stroke="#0D100A" strokeOpacity="0.55" strokeWidth="4" paintOrder="stroke">{p.funded ? `${pct}%` : 'مستني'}</text>
+          <text x="70" y="142" textAnchor="middle" className={p.funded ? 'num' : undefined} fontSize={p.funded ? 26 : 17} fontWeight="700" fill="var(--color-ink)" stroke="var(--color-bg)" strokeOpacity="0.55" strokeWidth="4" paintOrder="stroke">{p.funded ? `${pct}%` : 'مستني'}</text>
         </svg>
       </div>
       <div className="flex flex-col items-center gap-1 text-center min-w-0 w-full">

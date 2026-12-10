@@ -22,7 +22,7 @@ export const C = {
 };
 
 /** Jar colors by bucket id. Stored bucket colors (from older versions) are replaced with these when read. */
-export const JAR_COLOR: Record<string, string> = { needs: C.lemon, savings: C.green, wants: C.amber };
+export const JAR_COLOR: Record<string, string> = { needs: 'var(--jar-needs)', savings: 'var(--jar-savings)', wants: 'var(--jar-wants)' };
 
 /** Categories in charts. */
 export const CHART = [C.lemon, C.green, C.amber, C.gold, '#C8DE7C', '#B8862C', C.moss, '#F8DC8C', '#DE7F52', '#9DA47F'];

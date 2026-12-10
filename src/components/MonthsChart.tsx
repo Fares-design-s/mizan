@@ -15,14 +15,14 @@ export function MonthsChart({ data, count }: { data: Data; count?: number }) {
     <div dir="ltr" className="h-56 md:h-64 -mx-2">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} barGap={4} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="#242C1B" />
-          <XAxis dataKey="name" reversed tick={{ fill: '#A5A88C', fontSize: 12 }} axisLine={{ stroke: '#323D25' }} tickLine={false} interval="preserveStartEnd" />
-          <YAxis orientation="right" width={52} tick={{ fill: '#A5A88C', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v))} />
-          <Tooltip cursor={{ fill: '#1D2417' }} contentStyle={{ background: '#151A10', border: '1px solid #323D25', borderRadius: 12, direction: 'rtl', fontFamily: 'inherit' }}
-            labelStyle={{ color: '#F5F2E3', fontWeight: 600 }}
+          <CartesianGrid vertical={false} stroke="var(--color-line)" />
+          <XAxis dataKey="name" reversed tick={{ fill: 'var(--color-mute)', fontSize: 12 }} axisLine={{ stroke: 'var(--color-line2)' }} tickLine={false} interval="preserveStartEnd" />
+          <YAxis orientation="right" width={52} tick={{ fill: 'var(--color-mute)', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v))} />
+          <Tooltip cursor={{ fill: 'var(--color-raise)' }} contentStyle={{ background: 'var(--color-panel)', border: '1px solid var(--color-line2)', borderRadius: 12, direction: 'rtl', fontFamily: 'inherit' }}
+            labelStyle={{ color: 'var(--color-ink)', fontWeight: 600 }}
             formatter={(v, name) => [fmt(Math.round(Number(v) * 100)) + ' ج.م', name === 'income' ? 'دخل' : 'مصروف']} />
           <Bar dataKey="income" fill="#F4BE38" radius={[6, 6, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="spent" fill="#8A8F74" radius={[6, 6, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="spent" fill="var(--jar-spent)" radius={[6, 6, 0, 0]} maxBarSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </div>

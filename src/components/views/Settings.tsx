@@ -1,4 +1,5 @@
 'use client';
+import { setMode, useThemeMode, type ThemeMode } from '@/lib/themeMode';
 import { useEffect, useRef, useState } from 'react';
 import type { Data } from '@/lib/useData';
 import type { Category, Priority, Wallet, WalletType } from '@/lib/db';
@@ -30,6 +31,7 @@ export function Settings({ data }: { data: Data }) {
       <InstallCard />
       <NotifyCard data={data} />
       <SoundCard data={data} />
+      <ThemeCard />
       <MotionCard data={data} />
       <PeriodCard data={data} />
       <SplitCard data={data} />
@@ -96,6 +98,16 @@ function SoundCard({ data }: { data: Data }) {
         </div>
       )}
       <p className="text-xs text-mute">على الآيفون الأصوات مش بتشتغل لما الموبايل يكون على الصامت.</p>
+    </Card>
+  );
+}
+
+function ThemeCard() {
+  const mode = useThemeMode();
+  return (
+    <Card title="شكل التطبيق">
+      <Chips label="الثيم" value={mode} onChange={setMode} options={[{ value: 'auto' as ThemeMode, label: 'تلقائي' }, { value: 'dark' as ThemeMode, label: 'غامق' }, { value: 'light' as ThemeMode, label: 'فاتح' }]} />
+      <p className="text-xs text-mute">&quot;تلقائي&quot; بيمشي على إعداد الموبايل أو اللابتوب. الاختيار للجهاز ده بس.</p>
     </Card>
   );
 }

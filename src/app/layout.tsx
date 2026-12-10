@@ -18,7 +18,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{var m=localStorage.getItem('mizan-theme');var l=m==='light'||(m!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.dataset.theme=l?'light':'dark';var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',l?'#F5F1E2':'#0D100A')}catch(e){}` }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import type { Data } from '@/lib/useData';
 import { daysLeftInPeriod, fmt, monthName, periodLabel, PRIORITIES, pctChange, unitWord } from '@/lib/money';
 import { Bar, Button, Card, Dot, Empty, Icon, Money } from '../ui';
@@ -42,6 +43,9 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
     { icon: 'piggy', label: 'متاح للصرف', value: spendable, sub: `في الأساسيات والرغبات · ${leftText}`, good: spendable < 0 ? false : undefined },
   ];
 
+  const [more, setMore] = useState(false);
+  const hide = more ? '' : 'max-lg:hidden';
+
   return (
     <div className="stagger flex flex-col gap-5 md:gap-6">
       <header className="flex flex-wrap gap-4 items-center justify-between">
@@ -59,8 +63,13 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
 
       <SummaryBanner data={data} onOpen={openSummary} />
       <JarAlerts data={data} go={go} />
-      <AllowanceCard data={data} />
 
+      {/* Phone: one column in the order set by `order-*`. Laptop: two columns (main on the right, side on the left in RTL). */}
+      <div className="flex flex-col gap-5 md:gap-6 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
+        <div className="max-lg:contents flex flex-col gap-5 md:gap-6 min-w-0">
+          <div className="order-1 lg:order-none"><AllowanceCard data={data} /></div>
+
+          <div className="order-2 lg:order-none">
       <Card className="overflow-hidden" title={<span className="inline-flex items-center gap-2.5"><Icon name="jars" size={22} className="text-accent" />حصصك</span>} action={data.lastIncome && (
         <div className="hidden sm:flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-full bg-raise text-[13px] text-soft">
           <span>آخر دخل اتقسم: {data.lastIncome.source} <span className="num">{fmt(data.lastIncome.amount)}</span> ←</span>
@@ -75,25 +84,25 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
           <button type="button" onClick={() => go('buckets')} className="text-sm text-mute hover:text-accent inline-flex items-center gap-1 cursor-pointer">تفاصيل الحصص<Icon name="chevronL" size={16} /></button>
         </div>
       </Card>
+          </div>
 
-      <section aria-label="أرقام الفترة" className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div className="order-3 lg:order-none">
+      <section aria-label="أرقام الفترة" className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
         {kpis.map((k) => (
-          <div key={k.label} data-glow data-tilt className="rounded-3xl surface border border-line p-4 md:p-5 flex flex-col gap-1.5">
+          <div key={k.label} data-glow data-tilt className="rounded-3xl surface border border-line p-3.5 md:p-4 flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2"><span className="text-sm text-mute">{k.label}</span><span className="size-8 rounded-xl bg-accent/10 text-accent flex items-center justify-center"><Icon name={k.icon} size={16} /></span></div>
-            <Money p={k.value} className="text-2xl md:text-3xl font-bold" />
+            <Money p={k.value} className="text-xl md:text-2xl font-bold" />
             <div className={`text-xs md:text-[13px] ${k.good === true ? 'text-accent' : k.good === false ? 'text-danger' : 'text-mute'}`}>{k.sub}</div>
           </div>
         ))}
       </section>
+          </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-        <StreakCard data={data} />
-        <PaceCard data={data} />
-      </div>
-      <ChallengesCard data={data} />
-
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
+          <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="order-7 lg:hidden flex items-center justify-between rounded-2xl bg-panel border border-line px-4 py-3.5 text-right cursor-pointer">
+            <span className="font-semibold inline-flex items-center gap-2.5"><Icon name="chart" size={20} className="text-accent" />التحليلات والرسوم</span>
+            <span className="text-sm text-mute">{more ? 'إخفاء' : 'عرض'}</span>
+          </button>
+          <div className={`order-8 lg:order-none ${hide}`}>
         <Card title="فلوسك جاية منين ورايحة فين">
           {m.income === 0 && m.spent === 0 ? <Empty title={`لسه مفيش حركة ${unit} ده`} text="أول ما تسجل دخل أو مصروف هتلاقي التفاصيل هنا." /> : (
             <>
@@ -123,7 +132,8 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
             </>
           )}
         </Card>
-
+          </div>
+          <div className={`order-8 lg:order-none ${hide}`}>
         <Card title="مصفوفة الأولويات" action={m.spent > 0 && <span className={`text-[13px] inline-flex items-center gap-1.5 ${q4Pct <= 10 ? 'text-accent' : 'text-danger'}`}>{q4Pct <= 10 ? <><Icon name="checkCircle" size={15} />{`اللي مش مهم تحت الـ${pctText(10)}`}</> : <><Icon name="alert" size={15} />{`اللي مش مهم ${pctText(q4Pct)}، الهدف أقل من ${pctText(10)}`}</>}</span>}>
           <div className="grid grid-cols-2 gap-3">
             {m.byPriority.map(({ p, amount }) => {
@@ -141,9 +151,8 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
             })}
           </div>
         </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
+          </div>
+          <div className={`order-8 lg:order-none ${hide}`}>
         <Card title={weekly ? 'الدخل والمصروف · آخر 8 أسابيع' : 'الدخل والمصروف · آخر 6 شهور'} action={
           <div className="flex gap-4 text-[13px] text-mute">
             <span className="inline-flex items-center gap-1.5"><Dot color="#F4BE38" />دخل</span>
@@ -151,7 +160,23 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
           </div>}>
           <MonthsChart data={data} />
         </Card>
+          </div>
+        </div>
 
+        <div className="max-lg:contents flex flex-col gap-5 md:gap-6 min-w-0">
+          <div className="order-5 lg:order-none">
+      <Card title="آخر العمليات" action={<button type="button" onClick={() => go('activity')} className="text-sm text-mute hover:text-ink cursor-pointer">عرض الكل</button>}>
+        {data.activity.length === 0 ? <Empty title="مفيش عمليات لسه" text="اضغط + وسجّل أول دخل أو مصروف." /> : (
+          <div className="flex flex-col">{data.activity.slice(0, 6).map((r) => <ActivityRow key={r.kind + r.item.id} row={r} data={data} onEdit={openAdd} />)}</div>
+        )}
+      </Card>
+          </div>
+          <div className="order-4 lg:order-none -mx-4 px-4 md:mx-0 md:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 lg:flex-col lg:overflow-visible lg:pb-0 [scrollbar-width:none]">
+            <div className="snap-center shrink-0 w-[86%] sm:w-[60%] lg:w-auto"><ChallengesCard data={data} /></div>
+            <div className="snap-center shrink-0 w-[86%] sm:w-[60%] lg:w-auto"><StreakCard data={data} /></div>
+            <div className="snap-center shrink-0 w-[86%] sm:w-[60%] lg:w-auto"><PaceCard data={data} /></div>
+          </div>
+          <div className="order-6 lg:order-none">
         <Card title="الأهداف وقائمة الرغبات" action={<button type="button" onClick={() => go('goals')} className="text-sm text-mute hover:text-ink cursor-pointer">عرض الكل</button>}>
           {data.goals.filter((g) => !g.done).slice(0, 2).map((g) => {
             const saved = data.goalSaved(g);
@@ -171,21 +196,17 @@ export function Dashboard({ data, openAdd, go, openSummary }: { data: Data; open
             {data.waitingWishes.slice(0, 3).map((w) => {
               const hrs = Math.max(0, Math.ceil((w.coolUntil - Date.now()) / 3600000));
               return (
-                <button type="button" key={w.id} onClick={() => go('goals')} className="text-right flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[#211612] border border-[#43261F] cursor-pointer">
-                  <span className="flex flex-col gap-0.5"><span className="font-semibold">{w.name}</span><span className="text-xs text-[#F5A897]">{hrs > 0 ? `باقي ${hrs} ساعة على فترة التفكير` : 'خلصت فترة التفكير. لسه عايزها؟'}</span></span>
+                <button type="button" key={w.id} onClick={() => go('goals')} className="text-right flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-(color:--t-dbg) border border-(color:--t-dln) cursor-pointer">
+                  <span className="flex flex-col gap-0.5"><span className="font-semibold">{w.name}</span><span className="text-xs text-(color:--t-dtx)">{hrs > 0 ? `باقي ${hrs} ساعة على فترة التفكير` : 'خلصت فترة التفكير. لسه عايزها؟'}</span></span>
                   <span className="num">{fmt(w.price)}</span>
                 </button>
               );
             })}
           </>}
         </Card>
+          </div>
+        </div>
       </div>
-
-      <Card title="آخر العمليات" action={<button type="button" onClick={() => go('activity')} className="text-sm text-mute hover:text-ink cursor-pointer">عرض الكل</button>}>
-        {data.activity.length === 0 ? <Empty title="مفيش عمليات لسه" text="اضغط + وسجّل أول دخل أو مصروف." /> : (
-          <div className="flex flex-col">{data.activity.slice(0, 6).map((r) => <ActivityRow key={r.kind + r.item.id} row={r} data={data} onEdit={openAdd} />)}</div>
-        )}
-      </Card>
     </div>
   );
 }

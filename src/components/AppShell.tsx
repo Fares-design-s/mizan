@@ -24,6 +24,7 @@ import { getMeta, setMeta, runRecurring, settleChallenge, ensureNewCategories } 
 import { settleable } from '@/lib/plans';
 import { SummarySheet } from './Plans';
 import { SmsImport } from './SmsImport';
+import { applyTheme, watchTheme } from '@/lib/themeMode';
 import { migrateOldDb } from '@/lib/migrate';
 import { startSync } from '@/lib/sync';
 import { ChoiceDialog, SyncBadge } from './Account';
@@ -49,6 +50,8 @@ export function AppShell() {
   const [sms, setSms] = useState<string | null>(null);
 
   useEffect(() => { migrateOldDb().catch((e) => console.warn('migration', e)).finally(() => { setReady(true); startSync().catch((e) => console.warn('sync', e)); }); }, []);
+
+  useEffect(() => { applyTheme(); return watchTheme(); }, []);
 
   // A message shared to the app from the phone's messages app, or the "from a message" buttons.
   useEffect(() => {
@@ -212,7 +215,7 @@ export function AppShell() {
 
       <main className="flex-1 min-w-0 w-full max-w-[1240px] mx-auto px-4 md:px-8 pt-5 md:pt-7 pb-28 md:pb-12">
         {needBackup && (
-          <a href="#settings" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#4A3B17] bg-[#231D0E] px-4 py-3 text-sm">
+          <a href="#settings" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-(color:--t-wln) bg-(color:--t-wbg) px-4 py-3 text-sm">
             <span>{last ? `عدّى ${daysSinceBackup} يوم من آخر نسخة احتياطية` : 'لسه ماخدتش نسخة احتياطية من بياناتك'}</span>
             <span className="text-wants font-semibold shrink-0">خد نسخة</span>
           </a>
